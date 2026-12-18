@@ -141,7 +141,7 @@ export default function FogModePage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4 rounded-2xl border p-5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}>
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold">Corridor Hazards (TTL Auto-Expiry)</h2>
+            <h2 className="font-display text-lg font-bold">Active Highway Fog Reports</h2>
             <select value={corridorId} onChange={(e) => setCorridorId(e.target.value)} className="rounded-lg border px-2 py-1.5 text-xs font-bold">
               <option value="GKP-NDLS-NH27">GKP-NDLS-NH27</option>
               <option value="YAMUNA-NH44-MANALI">YAMUNA-NH44-MANALI</option>

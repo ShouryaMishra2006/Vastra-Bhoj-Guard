@@ -43,10 +43,10 @@ export default function ConciergePage() {
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold">
           <Sparkles className="h-6 w-6 text-sky-700" />
-          GraphRAG & Bedrock Winter Concierge (Voice + Text)
+          Destination Winter Packing &amp; Nutrition Guide
         </h1>
         <p className="text-sm opacity-80">
-          Traverses the DynamoDB Adjacency Knowledge Graph (`City → ClimateProfile → FabricTech → GarmentSKU / NutritionKit`) grounded to arrival weather with anti-overbuying guardrails.
+          Matches clothing, warm accessories, and senior-friendly nutrition kits to your arrival-day weather — helping you avoid overbuying heavy coats for mild weather or short stops.
         </p>
       </div>
 

@@ -93,7 +93,7 @@ export default function CircularPage() {
     });
     const data = await res.json();
     if (res.ok) {
-      setFeedback(`Upgraded with OCC! Net paid: ₹${data.netPayableInr}. Your old gear entered the Manali pool (${data.pooledTradeInUnit.unitId}) at ₹${data.pooledTradeInUnit.currentRentalPriceInr}/trip.`);
+      setFeedback(`Upgrade confirmed! Net payable: ₹${data.netPayableInr}. Your traded-in gear has joined the local circular pool (${data.pooledTradeInUnit.unitId}) at ₹${data.pooledTradeInUnit.currentRentalPriceInr}/trip.`);
       await loadInventory();
     } else {
       setFeedback(data.error || 'Upgrade failed');
@@ -116,7 +116,7 @@ export default function CircularPage() {
     });
     const data = await res.json();
     if (res.ok) {
-      setFeedback(`Reserved ${unit.unitId} (OCC v${data.unit.version}). Order ${data.order.orderId} scheduled for destination hotel delivery.`);
+      setFeedback(`Reserved ${unit.unitId}. Order ${data.order.orderId} is scheduled for hotel delivery at your destination.`);
       await loadInventory();
     } else {
       setFeedback(data.error || 'Rental failed');
@@ -142,7 +142,7 @@ export default function CircularPage() {
     const data = await res.json();
     if (res.ok) {
       setFeedback(
-        `Returned! Sanitization fee ₹${data.settlement.sanitizationFeeInr} deducted, ₹${data.settlement.refundAmountInr} refunded. Unit stepped down to Cycle ${data.settlement.nextCycleCount} (₹${data.settlement.nextCycleRentalPriceInr}) & case retained in CBR library.`,
+        `Return complete! ₹${data.settlement.sanitizationFeeInr} hotel pickup & sanitization fee deducted, ₹${data.settlement.refundAmountInr} refunded. Item stepped down to Cycle ${data.settlement.nextCycleCount} (₹${data.settlement.nextCycleRentalPriceInr}) for the next traveler.`,
       );
       await loadInventory();
     } else {
@@ -158,7 +158,7 @@ export default function CircularPage() {
           Circular &ldquo;Wear, Upgrade & Pass-It-On&rdquo; Economy
         </h1>
         <p className="text-sm opacity-80">
-          CBR Trade-In Valuation (S3 proof photo + Retrieve/Reuse/Revise/Retain), Strict Upgrade Rule (`upgradedItemPrice &gt;= degradedTradeInValue`), OCC-protected `GearInventoryUnits`, and ₹30–₹40 sanitization refunds.
+          Upload a quick photo of your existing winter wear for instant trade-in credit toward an upgrade, or rent sanitized destination gear and schedule a ₹30–₹40 hotel return pickup before you leave.
         </p>
       </div>
 
@@ -170,7 +170,7 @@ export default function CircularPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4 rounded-2xl border p-5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}>
-          <h2 className="text-lg font-bold">1. Trade-In CBR Estimator & S3 Proof Upload</h2>
+          <h2 className="font-display text-lg font-bold">1. Trade-In Credit Estimator &amp; Photo Check</h2>
           <div className="grid grid-cols-2 gap-3 text-sm">
             <label className="font-semibold">
               Fabric Type
@@ -210,7 +210,7 @@ export default function CircularPage() {
           </label>
 
           <button type="button" onClick={runCbrValuation} className="w-full rounded-xl bg-sky-700 px-4 py-3 font-bold text-white hover:bg-sky-800">
-            Run CBR Valuation (Top-K Nearest Cases)
+            Calculate Fair Trade-In Credit
           </button>
 
           {valuation && (
@@ -247,14 +247,14 @@ export default function CircularPage() {
         </div>
 
         <div className="space-y-4 rounded-2xl border p-5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}>
-          <h2 className="text-lg font-bold">2. Destination Pool Rentals (OCC Protected)</h2>
+          <h2 className="font-display text-lg font-bold">2. Destination Circular Rentals</h2>
           <div className="space-y-3">
             {units.map((u) => (
               <div key={u.unitId} className="flex items-center justify-between rounded-xl border bg-slate-50 p-3 text-sm text-slate-900">
                 <div>
                   <div className="font-bold">{u.title}</div>
                   <div className="text-xs opacity-75">
-                    Cycle {u.cycleCount} • Floor Cap ₹{u.floorPriceCapInr} • Sanitization Fee ₹{u.sanitizationFeeInr} • OCC v{u.version}
+                    Cycle {u.cycleCount} • Protected Quality Floor ₹{u.floorPriceCapInr} • Hotel Pickup &amp; Sanitization ₹{u.sanitizationFeeInr}
                   </div>
                 </div>
                 <button

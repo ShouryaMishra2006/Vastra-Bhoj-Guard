@@ -86,7 +86,7 @@ export default function FamilyPage() {
     const data = await res.json();
     if (res.ok) {
       setInviteEmail('');
-      setFeedback(`Queued invite to ${inviteEmail} via SQS Async Worker (${data.mode}, msg: ${data.messageId}).`);
+      setFeedback(`Invite sent to ${inviteEmail}! They will receive a link to join your family group.`);
     } else {
       setFeedback(data.error || 'Invite failed');
     }
@@ -95,7 +95,7 @@ export default function FamilyPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold">Multi-Family Groups (Bidirectional Schema + SQS Invites)</h1>
+        <h1 className="font-display text-2xl font-bold">Family &amp; Wedding Event Groups</h1>
         <p className="text-sm opacity-80">
           O(1) lookups in both directions (`UserFamilyMembership` + `FamilyMembers`) so travelers can belong to multiple family groups simultaneously.
         </p>
@@ -144,7 +144,7 @@ export default function FamilyPage() {
         </form>
 
         <form onSubmit={handleInvite} className="space-y-3 rounded-2xl border p-5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}>
-          <h2 className="flex items-center gap-2 font-bold"><Mail className="h-5 w-5 text-amber-700" /> SQS Relative Invite</h2>
+          <h2 className="flex items-center gap-2 font-bold"><Mail className="h-5 w-5 text-amber-700" /> Invite a Family Member</h2>
           <select
             value={selectedGroup}
             onChange={(e) => setSelectedGroup(e.target.value)}
@@ -163,7 +163,7 @@ export default function FamilyPage() {
             className="w-full rounded-xl border px-3 py-2"
           />
           <button type="submit" className="w-full rounded-xl bg-amber-500 px-4 py-2.5 font-bold text-black hover:bg-amber-400">
-            Send Async SQS Invite
+            Send Family Invite
           </button>
         </form>
       </div>

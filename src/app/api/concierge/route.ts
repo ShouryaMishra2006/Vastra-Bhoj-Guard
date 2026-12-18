@@ -74,7 +74,7 @@ export async function POST(req: Request) {
       circularAvailableSkuIds: circularSkus,
     });
 
-    const fallbackSummary = `Grounded GraphRAG plan for ${weather.cityId} on ${weather.arrivalDateIso} (${weather.minTempC}°C to ${weather.maxTempC}°C, visibility ${weather.visibilityMeters}m): ${plan.clothingBundle.length} clothing picks + ${plan.nutritionBundle.length} nutrition kits totaling ₹${plan.totalBundleCostInr}. ${plan.antiOverbuyAdvice}`;
+    const fallbackSummary = `Weather-matched winter plan for ${weather.cityName} on ${weather.arrivalDateIso} (${weather.minTempC}°C to ${weather.maxTempC}°C, visibility ${weather.visibilityMeters}m): ${plan.clothingBundle.length} clothing picks + ${plan.nutritionBundle.length} warming nutrition kits totaling ₹${plan.totalBundleCostInr}. ${plan.antiOverbuyAdvice}`;
     const llm = await invokeBedrockConcierge(plan.bedrockPrompt, fallbackSummary);
 
     return NextResponse.json({

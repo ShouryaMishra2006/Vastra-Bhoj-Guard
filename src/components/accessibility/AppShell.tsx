@@ -10,7 +10,7 @@ import {
   LifeBuoy,
   PhoneCall,
   Recycle,
-  ShieldAlert,
+  ShieldCheck,
   ShoppingBag,
   Sparkles,
   Users,
@@ -22,13 +22,13 @@ import { useSeniorMode } from '@/hooks/useSeniorMode';
 import { useSpeechAlerts } from '@/hooks/useSpeechAlerts';
 
 const NAV_LINKS = [
-  { href: '/', label: 'Home', icon: ShieldAlert },
-  { href: '/family', label: 'Family', icon: Users },
-  { href: '/concierge', label: 'Concierge', icon: Sparkles },
-  { href: '/catalog', label: 'Catalog', icon: ShoppingBag },
-  { href: '/circular', label: 'Circular', icon: Recycle },
-  { href: '/fog-mode', label: 'Fog Mode', icon: AlertTriangle },
-  { href: '/auth', label: 'Account', icon: HeartHandshake },
+  { href: '/', label: 'BhojGuard & Home', icon: ShieldCheck },
+  { href: '/concierge', label: 'Packing Guide', icon: Sparkles },
+  { href: '/catalog', label: 'Winter Gear', icon: ShoppingBag },
+  { href: '/circular', label: 'Wear & Pass-It-On', icon: Recycle },
+  { href: '/fog-mode', label: 'Fog & Highway Safety', icon: AlertTriangle },
+  { href: '/family', label: 'Family Groups', icon: Users },
+  { href: '/auth', label: 'Sign In', icon: HeartHandshake },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -52,17 +52,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           corridorId: sosCorridor,
           hazardType: 'DENSE_FOG_BLACKSPOT',
           visibilityMeters: 25,
-          description: 'One-Tap Traveler SOS: Dense < 50m fog or assistance needed. Family Group notified.',
+          description: 'One-Tap Traveler SOS: Dense fog (< 50m visibility) or roadside assistance needed. Family Group notified.',
           triggerSosFamilyAlert: true,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'SOS relay failed');
-      const msg = `SOS Relay Sent on ${sosCorridor}. Family Group alerted via SQS and 24/7 Support Desk connected.`;
+      if (!res.ok) throw new Error(data.error || 'Could not send SOS alert');
+      const msg = `SOS alert sent for ${sosCorridor}. Your family group and our 24/7 support desk have been notified.`;
       setSosStatus(msg);
       speakAlert(msg, true);
     } catch (err) {
-      setSosStatus(err instanceof Error ? err.message : 'Unable to send SOS');
+      setSosStatus(err instanceof Error ? err.message : 'Unable to send SOS alert right now.');
     } finally {
       setSosSubmitting(false);
     }
@@ -78,13 +78,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         }}
       >
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-          <Link href="/" className="flex items-center gap-2 font-bold tracking-tight">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-sky-700 text-white">
-              <ShieldAlert className="h-5 w-5" />
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-800 text-amber-50 shadow-sm">
+              <ShieldCheck className="h-5 w-5" />
             </span>
             <div>
-              <div className="text-base leading-tight">FogShield Concierge</div>
-              <div className="text-xs font-normal opacity-75">Circular Winter & Fog Travel</div>
+              <div className="font-display text-lg font-bold leading-tight">Vastra-Bhoj-Guard</div>
+              <div className="text-xs opacity-75">Festive Food Safety • Circular Winter Wear • Fog Protection</div>
             </div>
           </Link>
 
@@ -96,11 +96,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition ${
                 seniorMode
                   ? 'border-black bg-amber-300 text-black'
-                  : 'border-slate-300 bg-slate-100 text-slate-900 hover:bg-slate-200'
+                  : 'border-stone-300 bg-stone-100 text-stone-900 hover:bg-stone-200'
               }`}
             >
               <Eye className="h-4 w-4" />
-              {seniorMode ? 'Senior High-Contrast: ON' : 'Senior Large-Text Mode'}
+              {seniorMode ? 'Large Text & High Contrast: ON' : 'Large Text / High Contrast'}
             </button>
 
             <button
@@ -108,23 +108,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={() => {
                 toggleAudioEnabled();
                 if (!audioEnabled) {
-                  speakAlert('Audio safety alerts enabled.');
+                  speakAlert('Spoken safety alerts are now turned on.');
                 }
               }}
               aria-pressed={audioEnabled}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100"
+              className="inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-900 hover:bg-stone-100"
             >
-              {audioEnabled ? <Volume2 className="h-4 w-4 text-sky-700" /> : <VolumeX className="h-4 w-4 text-slate-500" />}
-              <span className="hidden sm:inline">{audioEnabled ? 'Audio Alerts ON' : 'Muted'}</span>
+              {audioEnabled ? <Volume2 className="h-4 w-4 text-amber-800" /> : <VolumeX className="h-4 w-4 text-stone-500" />}
+              <span className="hidden sm:inline">{audioEnabled ? 'Voice Alerts ON' : 'Voice Muted'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSosOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl border-2 border-red-800 bg-red-600 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-red-700"
+              className="inline-flex items-center gap-2 rounded-xl border-2 border-red-900 bg-red-700 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-red-800"
             >
               <LifeBuoy className="h-4 w-4" />
-              24/7 Support & SOS
+              24/7 Support &amp; SOS
             </button>
           </div>
         </div>
@@ -139,8 +139,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={item.href}
                 className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
                   active
-                    ? 'bg-sky-700 text-white'
-                    : 'text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-amber-800 text-white'
+                    : 'text-stone-700 hover:bg-stone-100 hover:text-stone-950'
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -170,13 +170,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <div className="space-y-5">
               <div className="flex items-center justify-between border-b pb-3">
                 <div className="flex items-center gap-2">
-                  <LifeBuoy className="h-6 w-6 text-red-600" />
-                  <h2 className="text-xl font-bold">24/7 Human Support & SOS</h2>
+                  <LifeBuoy className="h-6 w-6 text-red-700" />
+                  <h2 className="font-display text-xl font-bold">24/7 Human Support &amp; SOS</h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSosOpen(false)}
-                  className="rounded-lg border p-2 hover:bg-slate-100"
+                  className="rounded-lg border p-2 hover:bg-stone-100"
                   aria-label="Close Support Drawer"
                 >
                   <X className="h-5 w-5" />
@@ -184,9 +184,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
 
               <div className="rounded-xl border-2 border-red-300 bg-red-50 p-4 text-red-950">
-                <p className="font-bold">Emergency Fog & Travel Helpline (24/7 Live Agent)</p>
+                <p className="font-bold">24/7 Winter Travel &amp; Food Safety Helpline</p>
                 <p className="mt-1 text-sm">
-                  Speak immediately with a trained winter travel coordinator for missed trains, senior lounge transfers, or medical warm-kit dispatch.
+                  Speak right away with a live coordinator for dense highway fog delays, senior assistance, hotel delivery changes, or urgent food-rescue pickups.
                 </p>
                 <a
                   href="tel:+911800112026"
@@ -198,20 +198,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
 
               <div className="space-y-3 rounded-xl border p-4">
-                <h3 className="font-bold">One-Tap Corridor SOS & Family Relay</h3>
+                <h3 className="font-bold">One-Tap Highway SOS &amp; Family Alert</h3>
                 <p className="text-sm opacity-80">
-                  Broadcasts a hazard beacon to nearby travelers (`CorridorHazardsTable` TTL) and notifies all linked Family Groups via Amazon SQS.
+                  Sends a temporary fog hazard alert to nearby travelers on your highway and notifies everyone in your family group immediately.
                 </p>
                 <label className="block text-sm font-semibold">
-                  Active Corridor
+                  Highway / Route
                   <select
                     value={sosCorridor}
                     onChange={(e) => setSosCorridor(e.target.value)}
                     className="mt-1 w-full rounded-lg border px-3 py-2"
                   >
-                    <option value="GKP-NDLS-NH27">Gorakhpur → New Delhi / NH-27</option>
-                    <option value="YAMUNA-NH44-MANALI">Yamuna Expressway / NH-44 → Manali</option>
-                    <option value="NDLS-JCT-APPROACH">New Delhi Junction Concourse</option>
+                    <option value="GKP-NDLS-NH27">NH-27 (Gorakhpur – Barabanki – Lucknow)</option>
+                    <option value="YAMUNA-NH44-MANALI">Yamuna Expressway &amp; NH-44 toward Manali</option>
+                    <option value="NDLS-JCT-APPROACH">New Delhi Ring &amp; NCR Approach</option>
                   </select>
                 </label>
 
@@ -221,7 +221,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   onClick={triggerOneTapSos}
                   className="w-full rounded-xl border-2 border-black bg-amber-400 px-4 py-3 font-extrabold text-black hover:bg-amber-500 disabled:opacity-60"
                 >
-                  {sosSubmitting ? 'Sending SOS Relay...' : 'ONE-TAP SOS: Alert Family & Corridor'}
+                  {sosSubmitting ? 'Sending SOS Alert...' : 'ONE-TAP SOS: Alert Family & Nearby Travelers'}
                 </button>
 
                 {sosStatus && (
@@ -233,7 +233,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="mt-6 border-t pt-4 text-xs opacity-75">
-              Senior-Friendly Mode scales controls to 48px+ touch targets and enables spoken Web Speech API safety alerts.
+              Large Text &amp; High Contrast Mode enlarges buttons and text for comfortable reading and enables spoken safety alerts.
             </div>
           </div>
         </div>

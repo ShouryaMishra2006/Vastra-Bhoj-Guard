@@ -40,7 +40,7 @@ export default function CatalogPage() {
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold">
           <ShoppingBag className="h-6 w-6 text-sky-700" />
-          DynamoDB Catalog, Age-Group GSIs & O(1) Sharded Keyword Search
+          Winter Gear Catalog &amp; Instant Search
         </h1>
         <p className="text-sm opacity-80">
           Zero table scans: queries `GeneralCatalogTable`, `CitySpecificCatalogTable` (sorted by destination purchase count), or `KeywordSearchIndexTable` (`TOKEN#keyword#shard`).
@@ -74,7 +74,7 @@ export default function CatalogPage() {
         </label>
 
         <label className="text-xs font-bold">
-          Age-Group GSI-1
+          Age Group
           <select value={ageGroup} onChange={(e) => setAgeGroup(e.target.value)} className="mt-1 w-full rounded-lg border px-2 py-2 text-sm">
             <option value="ANY">All (Primary Index)</option>
             <option value="SENIOR_60_PLUS">SENIOR_60_PLUS</option>
