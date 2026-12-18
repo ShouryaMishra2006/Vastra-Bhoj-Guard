@@ -16,6 +16,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   ShoppingBag,
+  Timer,
   Users,
   Volume2,
   XCircle,
@@ -23,6 +24,16 @@ import {
 import { useSpeechAlerts } from '@/hooks/useSpeechAlerts';
 
 type ScenarioId = 'paneer' | 'rice' | 'circular';
+type FoodClassId = 'DAIRY_PANEER' | 'COOKED_RICE' | 'DRY_MITHAI';
+type DepthId = 'SHALLOW' | 'MEDIUM' | 'DEEP';
+
+interface RatkowskyMetrics {
+  model: string;
+  growthRatePerHour: number;
+  doublingTimeHours: number | null;
+  estimatedGenerations: number;
+  log10Growth: number;
+}
 
 interface BhojGuardResponse {
   batch: {
@@ -33,18 +44,25 @@ interface BhojGuardResponse {
     remainingSafeMinutes: number;
   };
   assessment: {
-    foodClass: string;
-    containerDepth: string;
+    foodClass: FoodClassId;
+    containerDepth: DepthId;
     hoursUnrefrigerated: number;
     pickupEtaMinutes: number;
     ambientTempC: number;
     inDangerZone: boolean;
+    temperatureMultiplier: number;
+    depthPenaltyMinutes: number;
+    effectiveExposureMinutes: number;
+    maxSafeMinutes: number;
     remainingSafeMinutes: number;
+    timeoutSeconds: number;
     verdict: 'DONATE_TIER_A' | 'REHEAT_ONLY' | 'COMPOST_ONLY';
     recommendedRoute: string;
     bacillusCereusToxinRisk: boolean;
     reheatBlocked: boolean;
     borderlineMargin: boolean;
+    regulatoryStandard: string;
+    ratkowsky: RatkowskyMetrics;
     reasons: string[];
   };
   explanation: {
@@ -62,11 +80,14 @@ interface BhojGuardResponse {
   };
 }
 
-interface CedarCheckResult {
+interface PolicyCheckResult {
+  actionLabel: string;
   allowed: boolean;
   decision: 'ALLOW' | 'DENY';
   policies: string[];
   reason: string;
+  remainingSafeMinutes: number;
+  timeoutSeconds: number;
 }
 
 interface CircularWeatherSnapshot {
@@ -87,34 +108,82 @@ function SourceBadge({ source, label }: { source: 'LIVE' | 'REPLAY'; label?: str
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold tracking-wide ${
         source === 'LIVE'
-          ? 'bg-white/90 text-emerald-900 border border-emerald-200'
-          : 'bg-white/90 text-amber-900 border border-amber-200'
+          ? 'bg-white/95 text-[#14532d] border border-emerald-300'
+          : 'bg-white/95 text-[#9a3412] border border-orange-300'
       }`}
     >
-      <span className={`h-2 w-2 rounded-full ${source === 'LIVE' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+      <span className={`h-2 w-2 rounded-full ${source === 'LIVE' ? 'bg-[#14532d]' : 'bg-[#9a3412]'}`} />
       {label ? `${label} · ` : ''}
       {source}
     </span>
   );
 }
 
+function formatTimeout(minutes: number): string {
+  if (minutes <= 0) return '0 min (0s — Auto-Compost)';
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  const secs = minutes * 60;
+  const hm = hrs > 0 ? `${hrs}h ${mins}m` : `${mins}m`;
+  return `${hm} (${secs.toLocaleString()}s)`;
+}
+
+/**
+ * Dark-text highlights on clean white cards (NOT light tinted boxes):
+ *  - Safe to Donate -> Dark Green (#14532d)
+ *  - Reheat Only    -> Dark Orange (#9a3412)
+ *  - Compost Only   -> Dark Red (#7f1d1d)
+ */
 const VERDICT_META = {
   DONATE_TIER_A: {
     label: 'Safe to Donate Now',
-    cls: 'border-emerald-300 bg-emerald-50/90 text-emerald-950',
+    pillCls: 'bg-[#14532d] text-white',
+    textCls: 'text-[#14532d]',
+    borderLeftCls: 'border-l-4 border-[#14532d]',
     icon: CheckCircle2,
   },
   REHEAT_ONLY: {
     label: 'Reheat Immediately Only (Do Not Donate)',
-    cls: 'border-amber-300 bg-amber-50/90 text-amber-950',
+    pillCls: 'bg-[#9a3412] text-white',
+    textCls: 'text-[#9a3412]',
+    borderLeftCls: 'border-l-4 border-[#9a3412]',
     icon: Flame,
   },
   COMPOST_ONLY: {
     label: 'Compost / Bio-Gas Only (Unsafe to Eat)',
-    cls: 'border-red-300 bg-red-50/90 text-red-950',
+    pillCls: 'bg-[#7f1d1d] text-white',
+    textCls: 'text-[#7f1d1d]',
+    borderLeftCls: 'border-l-4 border-[#7f1d1d]',
     icon: XCircle,
   },
 };
+
+const POLICY_EXPLANATIONS = [
+  {
+    id: 'forbid-donate-expired-batch',
+    title: '1. Stop Expired Donations',
+    plain:
+      'Once the safe countdown hits 0 minutes (or food reaches its 4-hour / 2-hour discard limit), donating or claiming is strictly blocked so spoiled meals never reach anyone.',
+  },
+  {
+    id: 'forbid-reheat-risky-rice',
+    title: '2. Stop Reheating Risky Cooked Rice',
+    plain:
+      'Cooked rice left in the 4°C–60°C Danger Zone can form heat-stable Bacillus cereus toxins that boiling or reheating cannot destroy. Reheating is blocked and the rice goes straight to compost.',
+  },
+  {
+    id: 'forbid-borderline-to-vulnerable-shelter',
+    title: '3. Extra Margin for Elder Homes & Orphanages',
+    plain:
+      'Elder care homes and children’s orphanages need a stronger safety buffer. Any batch with less than 60 safe minutes left (or marked Reheat Only) is blocked from vulnerable shelters.',
+  },
+  {
+    id: 'forbid-claim-without-valid-eta',
+    title: '4. Pickup Drive Must Fit Inside Safe Time',
+    plain:
+      'An NGO driver can only claim a batch if their pickup travel time is greater than 0 and shorter than or equal to the remaining safe minutes.',
+  },
+] as const;
 
 const HERO_IMAGE =
   'https://images.unsplash.com/photo-1519681393784-d120267933ba?auto=format&fit=crop&w=2000&q=80';
@@ -156,13 +225,15 @@ export default function HomePage() {
   const { speakAlert } = useSpeechAlerts();
   const [activeScenario, setActiveScenario] = useState<ScenarioId>('paneer');
 
-  // Scenario 1 & 2 state (BhojGuard)
+  // Food-safety interactive inputs
   const [cityId, setCityId] = useState<'GORAKHPUR' | 'NEW_DELHI' | 'MANALI'>('GORAKHPUR');
+  const [foodClass, setFoodClass] = useState<FoodClassId>('DAIRY_PANEER');
+  const [containerDepth, setContainerDepth] = useState<DepthId>('SHALLOW');
   const [hoursOut, setHoursOut] = useState<number>(1.5);
   const [pickupEta, setPickupEta] = useState<number>(30);
   const [recipientType, setRecipientType] = useState<'COMMUNITY_KITCHEN' | 'ELDER_HOME' | 'ORPHANAGE'>('COMMUNITY_KITCHEN');
   const [result, setResult] = useState<BhojGuardResponse | null>(null);
-  const [cedarCheck, setCedarCheck] = useState<CedarCheckResult | null>(null);
+  const [policyCheck, setPolicyCheck] = useState<PolicyCheckResult | null>(null);
   const [timeoutMsg, setTimeoutMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -173,15 +244,15 @@ export default function HomePage() {
 
   const runBhojGuard = useCallback(
     async (opts: {
-      foodClass: 'DAIRY_PANEER' | 'COOKED_RICE';
-      depth: 'SHALLOW' | 'MEDIUM' | 'DEEP';
+      fc: FoodClassId;
+      depth: DepthId;
       hours: number;
       eta: number;
       city: 'GORAKHPUR' | 'NEW_DELHI' | 'MANALI';
       batchId: string;
     }) => {
       setLoading(true);
-      setCedarCheck(null);
+      setPolicyCheck(null);
       setTimeoutMsg(null);
       try {
         const res = await fetch('/api/bhojguard', {
@@ -191,11 +262,11 @@ export default function HomePage() {
             action: 'EVALUATE',
             batchId: opts.batchId,
             cityId: opts.city,
-            foodClass: opts.foodClass,
+            foodClass: opts.fc,
             containerDepth: opts.depth,
             hoursUnrefrigerated: opts.hours,
             pickupEtaMinutes: opts.eta,
-            servingsCount: opts.foodClass === 'DAIRY_PANEER' ? 95 : 120,
+            servingsCount: opts.fc === 'DAIRY_PANEER' ? 95 : 120,
           }),
         });
         const data = (await res.json()) as BhojGuardResponse;
@@ -208,26 +279,17 @@ export default function HomePage() {
   );
 
   useEffect(() => {
-    if (activeScenario === 'paneer') {
+    if (activeScenario === 'paneer' || activeScenario === 'rice') {
       void runBhojGuard({
-        foodClass: 'DAIRY_PANEER',
-        depth: 'SHALLOW',
+        fc: foodClass,
+        depth: containerDepth,
         hours: hoursOut,
         eta: pickupEta,
         city: cityId,
-        batchId: 'BATCH-SHAADI-PANEER-01',
-      });
-    } else if (activeScenario === 'rice') {
-      void runBhojGuard({
-        foodClass: 'COOKED_RICE',
-        depth: 'DEEP',
-        hours: hoursOut,
-        eta: pickupEta,
-        city: cityId,
-        batchId: 'BATCH-SHAADI-RICE-02',
+        batchId: foodClass === 'COOKED_RICE' ? 'BATCH-SHAADI-RICE-02' : 'BATCH-SHAADI-PANEER-01',
       });
     }
-  }, [activeScenario, hoursOut, pickupEta, cityId, runBhojGuard]);
+  }, [activeScenario, foodClass, containerDepth, hoursOut, pickupEta, cityId, runBhojGuard]);
 
   useEffect(() => {
     if (activeScenario !== 'circular') return;
@@ -259,7 +321,7 @@ export default function HomePage() {
     };
   }, [activeScenario]);
 
-  async function testSafetyPolicy(policyAction: 'donate' | 'claim' | 'reheat' | 'compost') {
+  async function testSafetyPolicy(policyAction: 'donate' | 'claim' | 'reheat' | 'compost', actionLabel: string) {
     if (!result) return;
     const res = await fetch('/api/bhojguard', {
       method: 'POST',
@@ -278,11 +340,15 @@ export default function HomePage() {
     });
     const data = await res.json();
     const allowed = res.ok && data.cedar?.decision === 'ALLOW';
-    setCedarCheck({
+    const remMin = data.assessment?.remainingSafeMinutes ?? result.assessment.remainingSafeMinutes;
+    setPolicyCheck({
+      actionLabel,
       allowed,
       decision: allowed ? 'ALLOW' : 'DENY',
       policies: data.cedar?.determiningPolicies ?? ['safety-rule'],
       reason: data.cedar?.reasons?.[0] ?? data.error ?? 'Safety check complete.',
+      remainingSafeMinutes: remMin,
+      timeoutSeconds: remMin * 60,
     });
   }
 
@@ -299,6 +365,15 @@ export default function HomePage() {
     const data = await res.json();
     if (res.ok) {
       setTimeoutMsg(data.message);
+      setPolicyCheck({
+        actionLabel: 'Unclaimed Timeout → Auto-Compost',
+        allowed: true,
+        decision: 'ALLOW',
+        policies: ['auto-compost-timeout'],
+        reason: 'The safe countdown reached 0 minutes without an NGO pickup, so the batch was automatically routed to compost and bio-gas.',
+        remainingSafeMinutes: 0,
+        timeoutSeconds: 0,
+      });
       setResult((prev) =>
         prev
           ? {
@@ -313,6 +388,7 @@ export default function HomePage() {
                 ...prev.assessment,
                 verdict: 'COMPOST_ONLY',
                 remainingSafeMinutes: 0,
+                timeoutSeconds: 0,
               },
             }
           : prev,
@@ -322,14 +398,18 @@ export default function HomePage() {
 
   function selectScenario(id: ScenarioId) {
     setActiveScenario(id);
-    setCedarCheck(null);
+    setPolicyCheck(null);
     setTimeoutMsg(null);
     if (id === 'paneer') {
       setCityId('GORAKHPUR');
+      setFoodClass('DAIRY_PANEER');
+      setContainerDepth('SHALLOW');
       setHoursOut(1.5);
       setPickupEta(30);
     } else if (id === 'rice') {
       setCityId('NEW_DELHI');
+      setFoodClass('COOKED_RICE');
+      setContainerDepth('DEEP');
       setHoursOut(2.5);
       setPickupEta(25);
     } else {
@@ -346,6 +426,27 @@ export default function HomePage() {
     { cycle: 1, label: 'Second Trip (Freshly Sanitized)', rentInr: 540, note: '20% circular discount · Steam-sanitized & quality checked' },
     { cycle: 2, label: 'Third+ Trip (Quality Floor Cap)', rentInr: 470, note: 'Protected quality floor cap (₹470) — never rented worn out' },
   ] as const;
+
+  // Determine which of the 4 policies are currently triggered by the active inputs
+  const triggeredPolicyIds = new Set<string>();
+  if (result) {
+    const a = result.assessment;
+    if (a.verdict === 'COMPOST_ONLY' || a.remainingSafeMinutes <= 0) {
+      triggeredPolicyIds.add('forbid-donate-expired-batch');
+    }
+    if (a.foodClass === 'COOKED_RICE' && (a.bacillusCereusToxinRisk || a.reheatBlocked || a.hoursUnrefrigerated >= 2)) {
+      triggeredPolicyIds.add('forbid-reheat-risky-rice');
+    }
+    if (
+      (recipientType === 'ELDER_HOME' || recipientType === 'ORPHANAGE') &&
+      (a.borderlineMargin || a.verdict !== 'DONATE_TIER_A' || a.remainingSafeMinutes < 60)
+    ) {
+      triggeredPolicyIds.add('forbid-borderline-to-vulnerable-shelter');
+    }
+    if (pickupEta <= 0 || pickupEta > a.remainingSafeMinutes) {
+      triggeredPolicyIds.add('forbid-claim-without-valid-eta');
+    }
+  }
 
   return (
     <div className="space-y-12 pb-12">
@@ -435,19 +536,18 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Editorial Bento Section — "Cold Air. Clear Direction." (3 Clickable Scenarios) */}
+      {/* Editorial Bento Section — "Cold Air. Clear Direction." */}
       <section className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <h2 className="text-4xl font-extrabold tracking-tight text-neutral-950 sm:text-5xl">
             Cold Air. Clear Direction.
           </h2>
           <p className="max-w-md text-sm text-neutral-600">
-            Click any of the three live scenarios below to test festive food safety, cooked rice toxin protection, or circular winter wear right away.
+            Pick any scenario below to check wedding food safety, cooked rice toxin protection, or circular winter wear right away.
           </p>
         </div>
 
         <div className="grid gap-5 lg:grid-cols-12">
-          {/* Left Tall Bento Card — Scenario 1 */}
           <button
             type="button"
             onClick={() => selectScenario('paneer')}
@@ -468,20 +568,19 @@ export default function HomePage() {
                   Scenario 1 · Interactive Slider
                 </span>
                 <span className="text-xs font-semibold opacity-90">
-                  Slide 1.5 hrs → 4.5 hrs · See live safety block &amp; auto-compost timeout
+                  Slide 1.5 hrs → 4.5 hrs · Test vessel depth, live safety block &amp; auto-compost timeout
                 </span>
               </div>
             </div>
             <div className="flex items-center justify-between bg-white px-6 py-4">
               <div>
                 <div className="text-lg font-bold text-neutral-950">Wedding Paneer Buffet Window</div>
-                <div className="text-xs text-neutral-600">Test leftover shaadi gravy against live winter air temperature</div>
+                <div className="text-xs text-neutral-600">FSANZ/FDA 2-Hour / 4-Hour Rule + live winter air temperature</div>
               </div>
               <ArrowUpRight className="h-5 w-5 text-neutral-900" />
             </div>
           </button>
 
-          {/* Right Stacked Bento Cards — Scenarios 2 & 3 */}
           <div className="grid gap-5 lg:col-span-5">
             <button
               type="button"
@@ -549,26 +648,26 @@ export default function HomePage() {
       {/* Active Interactive Scenario Studio */}
       <section
         id="interactive-studio"
-        className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm space-y-6"
+        className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm space-y-8"
       >
-        {(activeScenario === 'paneer' || activeScenario === 'rice') ? (
+        {activeScenario === 'paneer' || activeScenario === 'rice' ? (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4">
               <div>
                 <h3 className="text-2xl font-extrabold tracking-tight text-neutral-950">
-                  {activeScenario === 'paneer'
-                    ? 'Wedding Paneer Buffet Safety Window'
-                    : 'Cooked Rice Heat-Stable Toxin Guard'}
+                  {foodClass === 'COOKED_RICE'
+                    ? 'Cooked Rice Heat-Stable Toxin Guard'
+                    : foodClass === 'DRY_MITHAI'
+                      ? 'Festive Dry Mithai Safety Window'
+                      : 'Wedding Paneer Buffet Safety Window'}
                 </h3>
                 <p className="mt-1 text-sm text-neutral-600">
-                  {activeScenario === 'paneer'
-                    ? 'Slide from 1.5 hours to 4.5 hours to see how winter air still pushes paneer past the safe donation limit.'
-                    : 'Cooked rice left out in 4°C–60°C air can form heat-stable toxins that reheating cannot destroy.'}
+                  Uses the published FSANZ/FDA 2-Hour / 4-Hour Rule, USDA &gt; 32°C 1-Hour Rule, FDA §3-501.15 vessel depth check, and Ratkowsky (1982) / USDA ComBase growth model.
                 </p>
               </div>
               {result && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <SourceBadge source={result.weather.dataSource} label="Live Weather" />
+                  <SourceBadge source={result.weather.dataSource} label="Weather" />
                   <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold text-neutral-900">
                     {result.weather.cityName}: {result.assessment.ambientTempC}°C
                   </span>
@@ -577,7 +676,70 @@ export default function HomePage() {
             </div>
 
             <div className="grid gap-6 lg:grid-cols-2">
+              {/* Left Column: Inputs & Action Buttons */}
               <div className="space-y-5 rounded-2xl border border-neutral-200 bg-[#f7f6f2] p-5">
+                {/* Food Type Selector */}
+                <div>
+                  <span className="block text-xs font-bold uppercase tracking-wider text-neutral-600">
+                    Food Type
+                  </span>
+                  <div className="mt-2 grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        { id: 'DAIRY_PANEER', label: 'Paneer / Dairy' },
+                        { id: 'COOKED_RICE', label: 'Cooked Rice' },
+                        { id: 'DRY_MITHAI', label: 'Dry Mithai' },
+                      ] as const
+                    ).map((f) => (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => setFoodClass(f.id)}
+                        className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                          foodClass === f.id
+                            ? 'border-neutral-950 bg-neutral-950 text-white'
+                            : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Container Depth Selector (FDA §3-501.15) */}
+                <div>
+                  <span className="block text-xs font-bold uppercase tracking-wider text-neutral-600">
+                    Container / Vessel Depth (FDA §3-501.15 Cooling Check)
+                  </span>
+                  <div className="mt-2 grid grid-cols-3 gap-2">
+                    {(
+                      [
+                        { id: 'SHALLOW', label: 'Shallow Tray', sub: '≤ 5 cm (0m lag)' },
+                        { id: 'MEDIUM', label: 'Medium Dish', sub: '5–10 cm (+15m)' },
+                        { id: 'DEEP', label: 'Deep Degchi', sub: '> 10 cm (+30m)' },
+                      ] as const
+                    ).map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setContainerDepth(d.id)}
+                        className={`rounded-xl border px-2.5 py-2 text-left transition ${
+                          containerDepth === d.id
+                            ? 'border-neutral-950 bg-neutral-950 text-white'
+                            : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100'
+                        }`}
+                      >
+                        <div className="text-xs font-bold">{d.label}</div>
+                        <div className={`text-[11px] ${containerDepth === d.id ? 'text-neutral-300' : 'text-neutral-500'}`}>
+                          {d.sub}
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Hours Unrefrigerated Slider */}
                 <div>
                   <div className="flex items-center justify-between text-sm font-bold">
                     <span>Hours Left Unrefrigerated</span>
@@ -595,12 +757,19 @@ export default function HomePage() {
                     className="mt-2.5 w-full accent-neutral-950"
                   />
                   <div className="mt-1.5 flex justify-between text-xs text-neutral-600">
-                    <button type="button" onClick={() => setHoursOut(1.5)} className="underline font-semibold">1.5 hrs (Safe)</button>
-                    <button type="button" onClick={() => setHoursOut(3.0)} className="underline font-semibold">3.0 hrs (Tight)</button>
-                    <button type="button" onClick={() => setHoursOut(4.5)} className="underline font-semibold text-red-700">4.5 hrs (Expired)</button>
+                    <button type="button" onClick={() => setHoursOut(1.5)} className="underline font-semibold text-[#14532d]">
+                      1.5 hrs (Safe)
+                    </button>
+                    <button type="button" onClick={() => setHoursOut(2.5)} className="underline font-semibold text-[#9a3412]">
+                      2.5 hrs (Tight)
+                    </button>
+                    <button type="button" onClick={() => setHoursOut(4.5)} className="underline font-semibold text-[#7f1d1d]">
+                      4.5 hrs (Expired)
+                    </button>
                   </div>
                 </div>
 
+                {/* Pickup ETA Slider */}
                 <div>
                   <div className="flex items-center justify-between text-sm font-bold">
                     <span>NGO Pickup Travel Time</span>
@@ -609,7 +778,7 @@ export default function HomePage() {
                   <input
                     type="range"
                     min={10}
-                    max={90}
+                    max={150}
                     step={5}
                     value={pickupEta}
                     onChange={(e) => setPickupEta(Number(e.target.value))}
@@ -617,57 +786,100 @@ export default function HomePage() {
                   />
                 </div>
 
-                <div className="flex flex-wrap gap-2.5 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => testSafetyPolicy('donate')}
-                    className="rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-bold text-white hover:bg-neutral-800"
-                  >
-                    Donate Anyway (Test Safety Rule)
-                  </button>
-                  {activeScenario === 'rice' && (
+                {/* Action Buttons */}
+                <div className="space-y-2 pt-1">
+                  <div className="text-xs font-bold uppercase tracking-wider text-neutral-600">
+                    Test Safety Rules &amp; Automatic Expiry
+                  </div>
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => testSafetyPolicy('reheat')}
-                      className="rounded-full bg-red-700 px-5 py-2.5 text-xs font-bold text-white hover:bg-red-800"
+                      onClick={() => testSafetyPolicy('donate', 'Donate Anyway')}
+                      className="rounded-full bg-neutral-950 px-4 py-2 text-xs font-bold text-white hover:bg-neutral-800"
                     >
-                      Try to Reheat Rice Anyway
+                      Donate Anyway (Test Rule)
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={simulateCountdownTimeout}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-xs font-bold text-neutral-900 hover:bg-neutral-100"
-                  >
-                    <Leaf className="h-3.5 w-3.5 text-emerald-700" />
-                    Simulate Unclaimed Timeout → Compost
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => testSafetyPolicy('claim', 'NGO Claim Pickup')}
+                      className="rounded-full border border-neutral-950 bg-white px-4 py-2 text-xs font-bold text-neutral-950 hover:bg-neutral-100"
+                    >
+                      Test NGO Claim (Check ETA)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => testSafetyPolicy('reheat', 'Try to Reheat')}
+                      className="rounded-full bg-[#7f1d1d] px-4 py-2 text-xs font-bold text-white hover:bg-red-950"
+                    >
+                      Try to Reheat
+                    </button>
+                    <button
+                      type="button"
+                      onClick={simulateCountdownTimeout}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-900 hover:bg-neutral-100"
+                    >
+                      <Leaf className="h-3.5 w-3.5 text-[#14532d]" />
+                      Simulate Unclaimed Timeout → Compost
+                    </button>
+                  </div>
                 </div>
               </div>
 
+              {/* Right Column: Clean White Verdict Card with Dark Text Highlights Only */}
               <div className="space-y-4">
                 {loading && !result ? (
-                  <div className="rounded-2xl border p-6 text-sm text-neutral-500">Checking live weather &amp; safety window...</div>
+                  <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-sm text-neutral-500">
+                    Checking live weather, regulatory limits &amp; bacterial growth rate...
+                  </div>
                 ) : result && verdictInfo ? (
                   <>
-                    <div className={`rounded-2xl border p-5 ${verdictInfo.cls}`}>
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                          <VerdictIcon className="h-5 w-5 shrink-0" />
-                          <h4 className="text-lg font-extrabold">{verdictInfo.label}</h4>
-                        </div>
-                        <div className="flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-extrabold text-neutral-950 shadow-xs">
+                    {/* Clean White Box — Only Verdict Label + EN/HI Descriptions Have Dark Color Highlights */}
+                    <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs space-y-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <span
+                          className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-extrabold ${verdictInfo.pillCls}`}
+                        >
+                          <VerdictIcon className="h-4 w-4 shrink-0" />
+                          {verdictInfo.label}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3 py-1 text-xs font-extrabold text-neutral-950">
                           <Clock className="h-3.5 w-3.5" />
-                          {result.assessment.remainingSafeMinutes} min left
+                          {result.assessment.remainingSafeMinutes} min safe left
+                        </span>
+                      </div>
+
+                      {/* Prominent Remaining Safe Minutes + Auto-Compost Timeout Strip */}
+                      <div className="grid grid-cols-2 gap-3 rounded-xl border border-neutral-200 bg-[#f7f6f2] p-3 text-xs">
+                        <div>
+                          <div className="text-neutral-500 font-semibold">Remaining Safe Minutes</div>
+                          <div className={`mt-0.5 text-lg font-black ${verdictInfo.textCls}`}>
+                            {result.assessment.remainingSafeMinutes} min
+                          </div>
+                        </div>
+                        <div>
+                          <div className="text-neutral-500 font-semibold flex items-center gap-1">
+                            <Timer className="h-3.5 w-3.5" /> Auto-Compost Timeout
+                          </div>
+                          <div className="mt-0.5 text-sm font-extrabold text-neutral-950">
+                            {formatTimeout(result.assessment.remainingSafeMinutes)}
+                          </div>
                         </div>
                       </div>
 
-                      <p className="mt-3 text-sm leading-relaxed">{result.explanation.english}</p>
-                      <p className="font-hindi mt-2.5 rounded-xl bg-white/80 p-3 text-sm text-neutral-900">
-                        {result.explanation.hindi}
-                      </p>
+                      {/* English & Hindi Descriptions — Dark Green / Dark Orange / Dark Red text & left bar on white */}
+                      <div className={`pl-3.5 py-1 ${verdictInfo.borderLeftCls}`}>
+                        <p className={`text-sm font-semibold leading-relaxed ${verdictInfo.textCls}`}>
+                          {result.explanation.english}
+                        </p>
+                      </div>
 
-                      <div className="mt-3 flex flex-wrap gap-2">
+                      <div className={`pl-3.5 py-1 ${verdictInfo.borderLeftCls}`}>
+                        <p className={`font-hindi text-sm font-semibold leading-relaxed ${verdictInfo.textCls}`}>
+                          {result.explanation.hindi}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
                         <button
                           type="button"
                           onClick={() => speakAlert(result.explanation.english, true)}
@@ -683,24 +895,52 @@ export default function HomePage() {
                           <Volume2 className="h-3.5 w-3.5" /> सुनें (हिंदी)
                         </button>
                       </div>
+
+                      {/* Regulatory Standard + Ratkowsky / ComBase Microbiology Readout */}
+                      <div className="border-t border-neutral-200 pt-3 text-xs text-neutral-700 space-y-1">
+                        <div>
+                          <strong>Standard:</strong> {result.assessment.regulatoryStandard} · Rate:{' '}
+                          <strong>{result.assessment.temperatureMultiplier.toFixed(1)}×</strong> · Depth lag:{' '}
+                          <strong>+{result.assessment.depthPenaltyMinutes} min</strong> · Effective exposure:{' '}
+                          <strong>
+                            {result.assessment.effectiveExposureMinutes} / {result.assessment.maxSafeMinutes} min
+                          </strong>
+                        </div>
+                        <div>
+                          <strong>Microbiology ({result.assessment.ratkowsky.model}):</strong>{' '}
+                          {result.assessment.ratkowsky.doublingTimeHours !== null
+                            ? `Doubling time ~${result.assessment.ratkowsky.doublingTimeHours} hrs · Est. ${result.assessment.ratkowsky.estimatedGenerations} generations (+${result.assessment.ratkowsky.log10Growth} log10)`
+                            : 'No active Bacillus cereus growth at this temperature (outside 4°C–50°C growth band).'}
+                        </div>
+                      </div>
                     </div>
 
-                    {cedarCheck && (
-                      <div
-                        className={`rounded-2xl border p-4 ${
-                          cedarCheck.allowed
-                            ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
-                            : 'border-red-400 bg-red-50 text-red-950'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 text-sm font-extrabold">
-                          <ShieldAlert className="h-4 w-4" />
-                          Safety Policy Check: {cedarCheck.allowed ? 'ALLOWED' : 'BLOCKED (DENY)'}
+                    {/* Policy Action Receipt — Always Shows Remaining Safe Minutes & Timeout */}
+                    {policyCheck && (
+                      <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-xs space-y-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold text-white ${
+                              policyCheck.allowed ? 'bg-[#14532d]' : 'bg-[#7f1d1d]'
+                            }`}
+                          >
+                            <ShieldAlert className="h-3.5 w-3.5" />
+                            {policyCheck.actionLabel}: {policyCheck.allowed ? 'ALLOWED' : 'BLOCKED (DENY)'}
+                          </span>
+                          <span className="text-xs font-bold text-neutral-700">
+                            Safe left: <strong>{policyCheck.remainingSafeMinutes} min</strong> · Timeout:{' '}
+                            <strong>{formatTimeout(policyCheck.remainingSafeMinutes)}</strong>
+                          </span>
                         </div>
-                        <p className="mt-1 text-sm">{cedarCheck.reason}</p>
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {cedarCheck.policies.map((p) => (
-                            <span key={p} className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold">
+                        <p className={`text-sm font-semibold ${policyCheck.allowed ? 'text-[#14532d]' : 'text-[#7f1d1d]'}`}>
+                          {policyCheck.reason}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {policyCheck.policies.map((p) => (
+                            <span
+                              key={p}
+                              className="rounded-full border border-neutral-300 bg-[#f7f6f2] px-2.5 py-0.5 text-xs font-semibold text-neutral-800"
+                            >
                               Rule: {p}
                             </span>
                           ))}
@@ -708,17 +948,58 @@ export default function HomePage() {
                       </div>
                     )}
 
-                    {timeoutMsg && (
-                      <div className="rounded-2xl border border-emerald-400 bg-emerald-50 p-4 text-emerald-950">
-                        <div className="flex items-center gap-2 text-sm font-extrabold">
-                          <Leaf className="h-4 w-4" />
-                          Automatic Expiry Safeguard Triggered
-                        </div>
-                        <p className="mt-1 text-sm">{timeoutMsg}</p>
+                    {timeoutMsg && !policyCheck && (
+                      <div className="rounded-2xl border border-neutral-200 bg-white p-4">
+                        <div className="text-sm font-extrabold text-[#14532d]">Automatic Expiry Safeguard Triggered</div>
+                        <p className="mt-1 text-sm text-neutral-700">{timeoutMsg}</p>
                       </div>
                     )}
                   </>
                 ) : null}
+              </div>
+            </div>
+
+            {/* Plain-Language Guide to All 4 Safety Policies */}
+            <div className="border-t border-neutral-200 pt-6 space-y-4">
+              <div className="flex flex-wrap items-end justify-between gap-2">
+                <div>
+                  <h4 className="text-lg font-extrabold text-neutral-950">
+                    How Our 4 Automatic Safety Rules Protect People
+                  </h4>
+                  <p className="text-xs text-neutral-600">
+                    Every donation, pickup claim, and reheat action is checked against these four hard rules before anything is approved.
+                  </p>
+                </div>
+                {result && (
+                  <span className="text-xs font-semibold text-neutral-600">
+                    Current batch timeout: <strong>{formatTimeout(result.assessment.remainingSafeMinutes)}</strong>
+                  </span>
+                )}
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                {POLICY_EXPLANATIONS.map((pol) => {
+                  const isTriggered = triggeredPolicyIds.has(pol.id);
+                  return (
+                    <div
+                      key={pol.id}
+                      className="rounded-2xl border border-neutral-200 bg-[#f7f6f2] p-4 space-y-1.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-extrabold text-neutral-950">{pol.title}</span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white ${
+                            isTriggered ? 'bg-[#7f1d1d]' : 'bg-[#14532d]'
+                          }`}
+                        >
+                          {isTriggered ? 'ACTIVE BLOCK' : 'CLEAR'}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-relaxed text-neutral-700">{pol.plain}</p>
+                      <div className="text-[11px] font-mono text-neutral-500">{pol.id}</div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </>
@@ -744,7 +1025,7 @@ export default function HomePage() {
             <div className="grid gap-5 lg:grid-cols-3">
               <div className="rounded-2xl border border-neutral-200 bg-[#f7f6f2] p-5 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-bold">
-                  <Recycle className="h-4 w-4 text-emerald-700" />
+                  <Recycle className="h-4 w-4 text-[#14532d]" />
                   Cycle 0 → 1 → 2+ Step-Down
                 </div>
                 <div className="flex gap-1.5">

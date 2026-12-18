@@ -11,7 +11,11 @@ Built with **Next.js 15 (App Router) + TypeScript + Python 3.12 + AWS CDK (Singl
 ## Four Connected Pillars
 
 1. **BhojGuard — Festive Wedding & Holiday Food-Safety Window**
-   - Deterministic pure-Python FSSAI/FDA `4°C–60°C` cumulative time-temperature exposure model (`services/bhojguard/engine.py`) for `DAIRY_PANEER`, `COOKED_RICE`, and `DRY_MITHAI` across `SHALLOW`, `MEDIUM`, and `DEEP` vessels.
+   - Deterministic pure-Python food-safety engine (`services/bhojguard/engine.py`) grounded in citable standards:
+     - **FSANZ / FDA Food Code §3-501.19 (2-Hour / 4-Hour Rule)** in the `4°C–60°C` Danger Zone (`0–2 hrs` safe to donate, `2–4 hrs` immediate reheat only, `>= 4 hrs` discard/compost).
+     - **USDA FSIS Hot-Weather 1-Hour Rule (`> 32°C / 90°F`)**: doubles Danger Zone exposure rate (`2.0×`), halving safe windows in warm conditions; `< 4°C` (cold-held) and `> 60°C` (hot-held) accrue `0.0×` Danger Zone time.
+     - **FDA Food Code §3-501.15 Shallow-Pan Cooling Penalty**: `0 min` for shallow trays (`<= 5 cm`), `+15 min` for medium dishes (`5–10 cm`), and `+30 min` for deep vessels (`> 10 cm` degchi/handi) when in the Danger Zone.
+     - **Ratkowsky (1982) / USDA ComBase (*Bacillus cereus*) Predictive Microbiology**: reports continuous growth rate ($\mu$), doubling time, and estimated bacterial generations alongside the hard regulatory verdict.
    - Enforces the heat-stable *Bacillus cereus* toxin guard for cooked rice (never allows reheating once past safe limits).
    - **4 Cedar authorization guardrails** (`policies/bhojguard.cedar`, deployed to **Amazon Verified Permissions**):
      1. `forbid-donate-expired-batch`

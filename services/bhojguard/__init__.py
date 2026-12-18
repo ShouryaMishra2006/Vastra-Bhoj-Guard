@@ -6,6 +6,8 @@ from .engine import (
     FoodAssessmentResult,
     FoodClass,
     FoodVerdict,
+    RatkowskyMetrics,
+    compute_ratkowsky_growth,
     evaluate_food_safety,
 )
 from .cedar_eval import CedarDecision, CedarRequest, evaluate_bhojguard_policy

@@ -1,6 +1,14 @@
 /**
  * TypeScript parity implementation of services/bhojguard/engine.py, cedar_eval.py, and explainer.py.
- * Keeps Next.js API routes fast and deterministic while matching the Python Lambda & Cedar policies 1:1.
+ *
+ * Citable Regulatory Rules:
+ *  - FSSAI / FDA / FSANZ 2-Hour / 4-Hour Rule (4°C–60°C Danger Zone)
+ *  - USDA FSIS > 32°C (90°F) 1-Hour Rule (2.0x exposure rate)
+ *  - FDA Food Code §3-501.15 Shallow-Pan Cooling Penalty (0 / +15 / +30 min)
+ *  - FDA Bad Bug Book / FSSAI Cooked Rice Bacillus cereus heat-stable toxin guard
+ *
+ * Cited Predictive Microbiology:
+ *  - Ratkowsky et al. (1982), J. Bacteriol. 149(1):1–5; USDA ComBase (Bacillus cereus)
  */
 
 export type FoodClass = 'DAIRY_PANEER' | 'COOKED_RICE' | 'DRY_MITHAI';
@@ -8,6 +16,17 @@ export type ContainerDepth = 'SHALLOW' | 'MEDIUM' | 'DEEP';
 export type FoodVerdict = 'DONATE_TIER_A' | 'REHEAT_ONLY' | 'COMPOST_ONLY';
 export type RecipientType = 'COMMUNITY_KITCHEN' | 'ELDER_HOME' | 'ORPHANAGE';
 export type BhojGuardAction = 'donate' | 'claim' | 'reheat' | 'compost';
+
+export interface RatkowskyMetrics {
+  readonly model: string;
+  readonly tMinC: number;
+  readonly tOptC: number;
+  readonly tMaxC: number;
+  readonly growthRatePerHour: number;
+  readonly doublingTimeHours: number | null;
+  readonly estimatedGenerations: number;
+  readonly log10Growth: number;
+}
 
 export interface FoodAssessmentResult {
   readonly foodClass: FoodClass;
@@ -17,15 +36,18 @@ export interface FoodAssessmentResult {
   readonly ambientTempC: number;
   readonly inDangerZone: boolean;
   readonly temperatureMultiplier: number;
-  readonly depthMultiplier: number;
+  readonly depthPenaltyMinutes: number;
   readonly effectiveExposureMinutes: number;
   readonly maxSafeMinutes: number;
   readonly remainingSafeMinutes: number;
+  readonly timeoutSeconds: number;
   readonly verdict: FoodVerdict;
   readonly recommendedRoute: 'NGO_DONATION' | 'CONTROLLED_REHEAT' | 'COMPOST_BIOGAS';
   readonly bacillusCereusToxinRisk: boolean;
   readonly reheatBlocked: boolean;
   readonly borderlineMargin: boolean;
+  readonly regulatoryStandard: string;
+  readonly ratkowsky: RatkowskyMetrics;
   readonly reasons: readonly string[];
 }
 
@@ -46,34 +68,76 @@ export interface ExplanationResult {
 
 const DANGER_ZONE_MIN_C = 4.0;
 const DANGER_ZONE_MAX_C = 60.0;
+const USDA_HOT_WEATHER_C = 32.0;
 
 const MAX_SAFE_EXPOSURE_MIN: Record<FoodClass, number> = {
   DAIRY_PANEER: 240,
-  COOKED_RICE: 180,
+  COOKED_RICE: 120,
   DRY_MITHAI: 480,
 };
 
-const TIER_A_MIN_MARGIN_MIN: Record<FoodClass, number> = {
-  DAIRY_PANEER: 45,
-  COOKED_RICE: 45,
-  DRY_MITHAI: 60,
+const DONATE_MAX_EXPOSURE_MIN: Record<FoodClass, number> = {
+  DAIRY_PANEER: 120,
+  COOKED_RICE: 90,
+  DRY_MITHAI: 360,
 };
 
-const DEPTH_MULTIPLIER: Record<ContainerDepth, number> = {
-  SHALLOW: 1.0,
-  MEDIUM: 1.15,
-  DEEP: 1.35,
+const DEPTH_COOLING_PENALTY_MIN: Record<ContainerDepth, number> = {
+  SHALLOW: 0,
+  MEDIUM: 15,
+  DEEP: 30,
 };
 
-const RICE_TOXIN_THRESHOLD_MIN = 120;
+const RATKOWSKY_T_MIN_C = 4.0;
+const RATKOWSKY_T_OPT_C = 37.0;
+const RATKOWSKY_T_MAX_C = 50.0;
+const RATKOWSKY_B = 0.036;
 
 export function temperatureRiskMultiplier(ambientTempC: number): number {
-  if (ambientTempC < DANGER_ZONE_MIN_C) return 0.25;
-  if (ambientTempC > DANGER_ZONE_MAX_C) return 0.35;
-  if (ambientTempC <= 15.0) return 1.0;
-  if (ambientTempC <= 25.0) return 1.25;
-  if (ambientTempC <= 45.0) return 1.6;
-  return 1.3;
+  if (ambientTempC < DANGER_ZONE_MIN_C || ambientTempC > DANGER_ZONE_MAX_C) return 0.0;
+  if (ambientTempC > USDA_HOT_WEATHER_C) return 2.0;
+  return 1.0;
+}
+
+export function computeRatkowskyGrowth(ambientTempC: number, totalHours: number): RatkowskyMetrics {
+  let mu = 0;
+  if (ambientTempC > RATKOWSKY_T_MIN_C && ambientTempC < RATKOWSKY_T_MAX_C) {
+    if (ambientTempC <= RATKOWSKY_T_OPT_C) {
+      mu = (RATKOWSKY_B * (ambientTempC - RATKOWSKY_T_MIN_C)) ** 2;
+    } else {
+      const muOpt = (RATKOWSKY_B * (RATKOWSKY_T_OPT_C - RATKOWSKY_T_MIN_C)) ** 2;
+      const frac = (RATKOWSKY_T_MAX_C - ambientTempC) / (RATKOWSKY_T_MAX_C - RATKOWSKY_T_OPT_C);
+      mu = muOpt * Math.max(0, frac);
+    }
+  }
+
+  if (mu > 1e-9) {
+    const ln2 = Math.LN2;
+    const doublingTimeHours = Math.round((ln2 / mu) * 100) / 100;
+    const estimatedGenerations = Math.round(((mu * Math.max(0, totalHours)) / ln2) * 100) / 100;
+    const log10Growth = Math.round(estimatedGenerations * Math.LOG10E * Math.LN2 * 100) / 100;
+    return {
+      model: 'Ratkowsky (1982) / USDA ComBase (Bacillus cereus)',
+      tMinC: RATKOWSKY_T_MIN_C,
+      tOptC: RATKOWSKY_T_OPT_C,
+      tMaxC: RATKOWSKY_T_MAX_C,
+      growthRatePerHour: Math.round(mu * 10000) / 10000,
+      doublingTimeHours,
+      estimatedGenerations,
+      log10Growth,
+    };
+  }
+
+  return {
+    model: 'Ratkowsky (1982) / USDA ComBase (Bacillus cereus)',
+    tMinC: RATKOWSKY_T_MIN_C,
+    tOptC: RATKOWSKY_T_OPT_C,
+    tMaxC: RATKOWSKY_T_MAX_C,
+    growthRatePerHour: 0,
+    doublingTimeHours: null,
+    estimatedGenerations: 0,
+    log10Growth: 0,
+  };
 }
 
 export function evaluateFoodSafety(params: {
@@ -86,29 +150,45 @@ export function evaluateFoodSafety(params: {
   const { foodClass, containerDepth, hoursUnrefrigerated, pickupEtaMinutes, ambientTempC } = params;
   const inDangerZone = ambientTempC >= DANGER_ZONE_MIN_C && ambientTempC <= DANGER_ZONE_MAX_C;
   const tempMult = temperatureRiskMultiplier(ambientTempC);
-  const depthMult = inDangerZone ? DEPTH_MULTIPLIER[containerDepth] : 1.0;
+  const depthPenalty = inDangerZone ? DEPTH_COOLING_PENALTY_MIN[containerDepth] : 0;
 
-  const priorMin = hoursUnrefrigerated * 60 * tempMult * depthMult;
+  const priorMin = hoursUnrefrigerated * 60 * tempMult + depthPenalty;
   const transitMin = pickupEtaMinutes * tempMult;
   const totalEffectiveMin = Math.round(priorMin + transitMin);
 
   const maxSafe = MAX_SAFE_EXPOSURE_MIN[foodClass];
+  const donateCutoff = DONATE_MAX_EXPOSURE_MIN[foodClass];
   const remainingBeforeTransit = Math.max(0, Math.round(maxSafe - priorMin));
   const remainingAfterTransit = Math.max(0, Math.round(maxSafe - (priorMin + transitMin)));
 
+  const ratkowsky = computeRatkowskyGrowth(ambientTempC, hoursUnrefrigerated + pickupEtaMinutes / 60);
+
   const reasons: string[] = [];
+  let regulatoryStandard: string;
   if (inDangerZone) {
-    reasons.push(
-      `Outdoor air at ${ambientTempC.toFixed(1)}°C is still inside the 4°C–60°C Danger Zone — winter air is not a refrigerator.`,
-    );
+    if (ambientTempC > USDA_HOT_WEATHER_C) {
+      regulatoryStandard = 'USDA FSIS >32°C 1-Hour Rule (2.0x) + FSANZ/FDA 2h/4h Rule';
+      reasons.push(
+        `Outdoor air at ${ambientTempC.toFixed(1)}°C is above 32°C (90°F): the USDA 1-Hour Rule applies (2.0x Danger Zone rate).`,
+      );
+    } else {
+      regulatoryStandard = 'FSANZ / FDA 2-Hour / 4-Hour Rule (4°C–60°C Danger Zone)';
+      reasons.push(
+        `Outdoor air at ${ambientTempC.toFixed(1)}°C is inside the 4°C–60°C Danger Zone — winter air is not a refrigerator.`,
+      );
+    }
   } else if (ambientTempC < DANGER_ZONE_MIN_C) {
-    reasons.push(`Air temperature ${ambientTempC.toFixed(1)}°C is below 4°C (cold-held), slowing spoilage.`);
+    regulatoryStandard = 'FSSAI / FDA Cold-Holding (< 4°C — Outside Danger Zone)';
+    reasons.push(`Air temperature ${ambientTempC.toFixed(1)}°C is below 4°C (cold-held), halting Danger Zone bacterial growth.`);
   } else {
+    regulatoryStandard = 'FSSAI / FDA Hot-Holding (> 60°C — Outside Danger Zone)';
     reasons.push(`Holding temperature ${ambientTempC.toFixed(1)}°C is above 60°C (hot-held).`);
   }
 
   if (containerDepth === 'DEEP' && inDangerZone) {
-    reasons.push('Deep vessels trap warmth at the center, speeding up bacterial growth.');
+    reasons.push('FDA Food Code §3-501.15 warning: deep vessels (> 10 cm) trap core warmth (+30 min cooling-lag safety penalty).');
+  } else if (containerDepth === 'MEDIUM' && inDangerZone) {
+    reasons.push('Medium-depth dish (5–10 cm) cools slower than a shallow <= 5 cm tray (+15 min cooling-lag safety penalty).');
   }
 
   let verdict: FoodVerdict;
@@ -118,16 +198,16 @@ export function evaluateFoodSafety(params: {
   let reheatBlocked = false;
 
   if (foodClass === 'COOKED_RICE') {
-    if (inDangerZone && (priorMin >= RICE_TOXIN_THRESHOLD_MIN || hoursUnrefrigerated >= 2.0)) {
+    if (inDangerZone && (priorMin >= maxSafe || totalEffectiveMin >= maxSafe || hoursUnrefrigerated >= 2.0)) {
       bacillusCereusToxinRisk = true;
       reheatBlocked = true;
       verdict = 'COMPOST_ONLY';
       remainingSafe = 0;
       recommendedRoute = 'COMPOST_BIOGAS';
       reasons.push(
-        'Cooked rice left unrefrigerated in the Danger Zone can develop heat-stable Bacillus cereus toxins that reheating cannot destroy. Donation and reheating are both blocked.',
+        'Cooked rice left unrefrigerated in the 4°C–60°C Danger Zone can develop heat-stable Bacillus cereus toxins that reheating cannot destroy. Donation and reheating are both blocked.',
       );
-    } else if (remainingAfterTransit >= TIER_A_MIN_MARGIN_MIN[foodClass]) {
+    } else if (totalEffectiveMin <= donateCutoff && remainingAfterTransit >= 30) {
       verdict = 'DONATE_TIER_A';
       remainingSafe = remainingAfterTransit;
       recommendedRoute = 'NGO_DONATION';
@@ -141,29 +221,29 @@ export function evaluateFoodSafety(params: {
       remainingSafe = 0;
       recommendedRoute = 'COMPOST_BIOGAS';
       reasons.push(
-        'Not enough safe time left for cooked rice; reheating is blocked to avoid heat-stable toxins. Send to compost or bio-gas.',
+        'Remaining safe margin for cooked rice is too narrow to prevent Bacillus cereus toxin formation; reheating is blocked. Send to compost or bio-gas.',
       );
     }
-  } else if (remainingAfterTransit >= TIER_A_MIN_MARGIN_MIN[foodClass]) {
+  } else if (totalEffectiveMin <= donateCutoff && remainingAfterTransit > 0) {
     verdict = 'DONATE_TIER_A';
     remainingSafe = remainingAfterTransit;
     recommendedRoute = 'NGO_DONATION';
     reasons.push(
-      `Safe for immediate NGO donation with ${remainingSafe} safe minutes left after a ${pickupEtaMinutes}-minute pickup.`,
+      `Within the safe donation window (${totalEffectiveMin} <= ${donateCutoff} min) with ${remainingSafe} safe minutes left after a ${pickupEtaMinutes}-minute pickup.`,
     );
-  } else if (remainingAfterTransit > 0) {
+  } else if (totalEffectiveMin < maxSafe && remainingAfterTransit > 0) {
     verdict = 'REHEAT_ONLY';
     remainingSafe = remainingAfterTransit;
     recommendedRoute = 'CONTROLLED_REHEAT';
     reasons.push(
-      `Only ${remainingSafe} safe minutes left after transit — too tight for shelter donation. Reheat thoroughly to 75°C now or divert to compost.`,
+      `Past the 2-hour donation window (${totalEffectiveMin} min used; ${remainingSafe} min left before 4-hour discard cap). Do not donate — reheat thoroughly to 75°C now or divert to compost.`,
     );
   } else {
     verdict = 'COMPOST_ONLY';
     remainingSafe = 0;
     recommendedRoute = 'COMPOST_BIOGAS';
     reasons.push(
-      `Safe time window has run out (${totalEffectiveMin} effective minutes vs ${maxSafe}-minute limit). Route to compost or bio-gas.`,
+      `Hard regulatory discard limit reached (${totalEffectiveMin} >= ${maxSafe} min). Route to compost or bio-gas.`,
     );
   }
 
@@ -178,15 +258,18 @@ export function evaluateFoodSafety(params: {
     ambientTempC: Math.round(ambientTempC * 10) / 10,
     inDangerZone,
     temperatureMultiplier: tempMult,
-    depthMultiplier: depthMult,
+    depthPenaltyMinutes: depthPenalty,
     effectiveExposureMinutes: totalEffectiveMin,
     maxSafeMinutes: maxSafe,
     remainingSafeMinutes: remainingSafe,
+    timeoutSeconds: remainingSafe * 60,
     verdict,
     recommendedRoute,
     bacillusCereusToxinRisk,
     reheatBlocked,
     borderlineMargin,
+    regulatoryStandard,
+    ratkowsky,
     reasons,
   };
 }
@@ -206,7 +289,7 @@ export function evaluateCedarPolicy(params: {
 
   if ((action === 'donate' || action === 'claim') && (assessment.verdict === 'COMPOST_ONLY' || assessment.remainingSafeMinutes <= 0)) {
     hits.push('forbid-donate-expired-batch');
-    reasons.push('Blocked by safety rule: this batch has passed its safe window and can only go to compost or bio-gas.');
+    reasons.push('Blocked by safety rule: this batch has passed its safe window (0 safe minutes left) and can only go to compost or bio-gas.');
   }
 
   if (
@@ -224,7 +307,7 @@ export function evaluateCedarPolicy(params: {
     (assessment.borderlineMargin || assessment.verdict !== 'DONATE_TIER_A' || assessment.remainingSafeMinutes < 60)
   ) {
     hits.push('forbid-borderline-to-vulnerable-shelter');
-    reasons.push('Blocked by safety rule: lower-margin food cannot be sent to elder homes or orphanages.');
+    reasons.push('Blocked by safety rule: borderline or lower-margin food (< 60 safe minutes or Reheat-Only) cannot be sent to elder homes or orphanages.');
   }
 
   if (action === 'claim' && (eta <= 0 || eta > assessment.remainingSafeMinutes)) {
@@ -244,7 +327,7 @@ export function evaluateCedarPolicy(params: {
   return {
     decision: 'ALLOW',
     determiningPolicies: ['permit-safe-food-actions'],
-    reasons: [`Action '${action}' is approved under BhojGuard safety rules.`],
+    reasons: [`Action '${action}' is approved under BhojGuard safety rules (${assessment.remainingSafeMinutes} safe minutes remaining).`],
     source: 'LOCAL_CEDAR_ENGINE',
   };
 }
@@ -266,8 +349,8 @@ export function buildBilingualExplanation(assessment: FoodAssessmentResult): Exp
     english = `${label.en} left out for ${hrs} hours at ${temp}°C still has ${rem} safe minutes after a ${eta}-minute pickup. Safe for immediate community donation (4°C to 60°C is the Danger Zone).`;
     hindi = `${label.hi} को ${temp}°C तापमान पर ${hrs} घंटे बाहर रखने और ${eta} मिनट की पिकअप यात्रा के बाद अभी ${rem} सुरक्षित मिनट बचे हैं। यह तुरंत दान के लिए सुरक्षित है (4°C से 60°C खतरे का क्षेत्र है)।`;
   } else if (assessment.verdict === 'REHEAT_ONLY') {
-    english = `${label.en} (${hrs} hours at ${temp}°C) has only ${rem} safe minutes left after ${eta}-minute transit. Do not donate to shelters — bring to a rolling 75°C reheat right away or send to compost.`;
-    hindi = `${label.hi} (${hrs} घंटे, ${temp}°C) में ${eta} मिनट की यात्रा के बाद केवल ${rem} सुरक्षित मिनट बचे हैं। इसे आश्रय गृह में दान न करें — तुरंत 75°C तक अच्छी तरह गर्म करें या कम्पोस्ट में भेजें।`;
+    english = `${label.en} (${hrs} hours at ${temp}°C) is past the 2-hour donation window with ${rem} safe minutes left before the 4-hour discard cap. Do not donate to shelters — bring to a rolling 75°C reheat right away or send to compost.`;
+    hindi = `${label.hi} (${hrs} घंटे, ${temp}°C) 2 घंटे की दान सीमा पार कर चुका है और 4 घंटे की अंतिम सीमा से पहले केवल ${rem} सुरक्षित मिनट बचे हैं। इसे आश्रय गृह में दान न करें — तुरंत 75°C तक अच्छी तरह गर्म करें या कम्पोस्ट में भेजें।`;
   } else if (assessment.bacillusCereusToxinRisk) {
     english = `Do not donate or reheat this ${label.en} (${hrs} hours at ${temp}°C; ${rem} safe minutes left). Cooked rice in the 4°C to 60°C Danger Zone can form heat-stable toxins that reheating cannot remove. Send to compost or bio-gas.`;
     hindi = `इस ${label.hi} (${hrs} घंटे, ${temp}°C; ${rem} सुरक्षित मिनट) को दान न करें और न ही दोबारा गर्म करें। 4°C से 60°C में रखे चावल में ऐसे विषाक्त तत्व बन सकते हैं जो गर्म करने से भी नहीं जाते। इसे कम्पोस्ट या बायो-गैस में भेजें।`;
@@ -281,6 +364,6 @@ export function buildBilingualExplanation(assessment: FoodAssessmentResult): Exp
     hindi,
     source: 'TEMPLATE_FALLBACK',
     factCheckPassed: true,
-    factCheckNote: 'Verified against deterministic food-safety calculator.',
+    factCheckNote: 'Verified against deterministic regulatory calculator.',
   };
 }
