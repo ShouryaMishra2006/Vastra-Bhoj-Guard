@@ -94,4 +94,10 @@ export const Keys = {
   wsUserGsiPk: (userSub: string) => `USER#${userSub}`,
 
   idempotencyPk: (scope: string, key: string) => `IDEMP#${scope}#${key}`,
+
+  foodBatchPk: (batchId: string) => `BATCH#${batchId}`,
+  foodBatchMetaSk: () => 'META',
+  foodBatchStatusGsiPk: (status: string) => `STATUS#${status.toUpperCase()}`,
+  foodBatchStatusGsiSk: (updatedAtMs: number, batchId: string) =>
+    `${padTimestamp(updatedAtMs)}#${batchId}`,
 } as const;

@@ -1,3 +1,4 @@
+import { BhojGuardRepository } from './repositories/bhojguard-repo';
 import { CatalogRepository } from './repositories/catalog-repo';
 import { CbrAndGraphRepository } from './repositories/cbr-graph-repo';
 import { CircularEconomyRepository } from './repositories/circular-repo';
@@ -8,6 +9,7 @@ import { seedDatabase } from './repositories/seed-data';
 
 export interface ServerContainer {
   readonly store: IDynamoStore;
+  readonly bhojguardRepo: BhojGuardRepository;
   readonly familyRepo: FamilyRepository;
   readonly catalogRepo: CatalogRepository;
   readonly cbrGraphRepo: CbrAndGraphRepository;
@@ -25,6 +27,7 @@ export function createContainer(customStore?: IDynamoStore): ServerContainer {
   const store = customStore ?? (useAws ? new AwsDynamoStore() : new InMemoryDynamoStore());
   return {
     store,
+    bhojguardRepo: new BhojGuardRepository(store),
     familyRepo: new FamilyRepository(store),
     catalogRepo: new CatalogRepository(store),
     cbrGraphRepo: new CbrAndGraphRepository(store),

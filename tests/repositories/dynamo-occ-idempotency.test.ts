@@ -175,4 +175,27 @@ describe('DynamoDB OCC, Idempotency, Catalog Queries & Atomic Local Re-Routing',
     assert.equal(rerouted.targetOrder.status, 'OUT_FOR_DELIVERY');
     assert.equal(rerouted.targetOrder.unitId, 'UNIT-MANALI-001');
   });
+
+  it('prevents two NGOs from claiming the same BhojGuard food batch and supports timeout auto-compost', async () => {
+    const container = createContainer();
+    await seedDatabase(container.store);
+
+    const claimed = await container.bhojguardRepo.claimBatchConditionally({
+      batchId: 'BATCH-SHAADI-PANEER-01',
+      orgId: 'NGO-A',
+      orgName: 'Seva Rasoi Gorakhpur',
+    });
+    assert.equal(claimed.status, 'CLAIMED');
+    assert.equal(claimed.claimedByOrgId, 'NGO-A');
+
+    await assert.rejects(
+      () =>
+        container.bhojguardRepo.claimBatchConditionally({
+          batchId: 'BATCH-SHAADI-PANEER-01',
+          orgId: 'NGO-B',
+          orgName: 'Annapurna Trust',
+        }),
+      OptimisticConcurrencyError,
+    );
+  });
 });

@@ -2,7 +2,9 @@ import type { CatalogItem, CorridorHazard, DestinationReview, GearInventoryUnit 
 import { Keys } from '../domain/keys';
 import type { DegradationCaseRecord } from '../engines/cbr-degradation';
 import type { GraphEdge, GraphNode } from '../engines/graph-rag';
+import { BhojGuardRepository } from './bhojguard-repo';
 import { CatalogRepository } from './catalog-repo';
+import { evaluateFoodSafety } from '../engines/bhojguard';
 import { CbrAndGraphRepository } from './cbr-graph-repo';
 import { CircularEconomyRepository } from './circular-repo';
 import { TableNames, type IDynamoStore } from './dynamo-store';
@@ -437,6 +439,55 @@ export async function seedDatabase(store: IDynamoStore): Promise<void> {
       milestones: [{ label: 'Awaiting local dispatch unit in MANALI zone', timestampMs: nowMs }],
       version: 1,
       updatedAtMs: nowMs,
+    });
+  }
+
+  // Seed BhojGuard festive food-safety batches
+  const bhojguardRepo = new BhojGuardRepository(store);
+  const existingBatches = await bhojguardRepo.listRecentBatches();
+  if (existingBatches.length === 0) {
+    const paneerAssessment = evaluateFoodSafety({
+      foodClass: 'DAIRY_PANEER',
+      containerDepth: 'SHALLOW',
+      hoursUnrefrigerated: 1.5,
+      pickupEtaMinutes: 30,
+      ambientTempC: 12.0,
+    });
+    await bhojguardRepo.saveBatch({
+      batchId: 'BATCH-SHAADI-PANEER-01',
+      eventTitle: 'Gorakhpur Civil Lines Wedding — Shahi Paneer Tray',
+      cityId: 'GORAKHPUR',
+      foodClass: 'DAIRY_PANEER',
+      servingsCount: 95,
+      status: 'OPEN',
+      verdict: paneerAssessment.verdict,
+      remainingSafeMinutes: paneerAssessment.remainingSafeMinutes,
+      workflowState: 'WAITING_FOR_NGO_CLAIM',
+      assessment: paneerAssessment,
+      version: 1,
+      updatedAtMs: nowMs,
+    });
+
+    const riceAssessment = evaluateFoodSafety({
+      foodClass: 'COOKED_RICE',
+      containerDepth: 'DEEP',
+      hoursUnrefrigerated: 2.5,
+      pickupEtaMinutes: 25,
+      ambientTempC: 13.0,
+    });
+    await bhojguardRepo.saveBatch({
+      batchId: 'BATCH-SHAADI-RICE-02',
+      eventTitle: 'New Delhi Banquet — Jeera Pulao Degchi',
+      cityId: 'NEW_DELHI',
+      foodClass: 'COOKED_RICE',
+      servingsCount: 120,
+      status: 'COMPOST_BIOGAS',
+      verdict: riceAssessment.verdict,
+      remainingSafeMinutes: riceAssessment.remainingSafeMinutes,
+      workflowState: 'DIRECT_COMPOST',
+      assessment: riceAssessment,
+      version: 1,
+      updatedAtMs: nowMs - 60_000,
     });
   }
 }

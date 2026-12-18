@@ -499,4 +499,5 @@ export const TableNames = {
   corridorHazards: process.env.TABLE_CORRIDOR_HAZARDS || 'CorridorHazardsTable',
   wsConnections: process.env.TABLE_WS_CONNECTIONS || 'WebSocketConnectionsTable',
   idempotencyLocks: process.env.TABLE_IDEMPOTENCY_LOCKS || 'IdempotencyLocksTable',
+  foodBatches: process.env.TABLE_FOOD_BATCHES || 'FoodBatchesTable',
 } as const;

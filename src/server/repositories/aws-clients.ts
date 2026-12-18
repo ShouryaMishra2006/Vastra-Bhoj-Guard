@@ -3,34 +3,32 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs';
 import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
 import { ApiGatewayManagementApiClient, PostToConnectionCommand } from '@aws-sdk/client-apigatewaymanagementapi';
+import { fetchLiveCityWeather, type DataSourceBadge } from '../live/open-meteo';
 import type { DestinationWeatherContext } from '../engines/graph-rag';
-import type { ClimateProfile } from '../domain/types';
+
+export interface WeatherForecastWithSource extends DestinationWeatherContext {
+  readonly dataSource: DataSourceBadge;
+  readonly currentTempC: number;
+  readonly cityName: string;
+}
 
 export interface IWeatherVisibilityProvider {
-  getForecast(cityId: string, arrivalDateIso: string): Promise<DestinationWeatherContext>;
+  getForecast(cityId: string, arrivalDateIso: string): Promise<WeatherForecastWithSource>;
 }
 
 export class WinterWeatherVisibilityAdapter implements IWeatherVisibilityProvider {
-  async getForecast(cityId: string, arrivalDateIso: string): Promise<DestinationWeatherContext> {
-    const normalized = cityId.toUpperCase();
-    const map: Record<string, { min: number; max: number; vis: number; profile: ClimateProfile }> = {
-      MANALI: { min: -3, max: 5, vis: 40, profile: 'SUBZERO_FOG_WINDY' },
-      SHIMLA: { min: -1, max: 7, vis: 65, profile: 'SUBZERO_FOG_WINDY' },
-      LEH: { min: -11, max: -1, vis: 150, profile: 'SUBZERO_FOG_WINDY' },
-      SRINAGAR: { min: -2, max: 6, vis: 45, profile: 'RAIN_CHILL' },
-      NEW_DELHI: { min: 4, max: 16, vis: 35, profile: 'MILD_WINTER_DRY' },
-      GORAKHPUR: { min: 5, max: 17, vis: 30, profile: 'MILD_WINTER_DRY' },
-      AGRA: { min: 4, max: 15, vis: 25, profile: 'MILD_WINTER_DRY' },
-      MUMBAI: { min: 19, max: 29, vis: 2000, profile: 'MILD_WINTER_DRY' },
-    };
-    const info = map[normalized] ?? { min: 2, max: 11, vis: 90, profile: 'SUBZERO_FOG_WINDY' };
+  async getForecast(cityId: string, arrivalDateIso: string): Promise<WeatherForecastWithSource> {
+    const live = await fetchLiveCityWeather(cityId, arrivalDateIso);
     return {
-      cityId: normalized,
-      arrivalDateIso,
-      minTempC: info.min,
-      maxTempC: info.max,
-      visibilityMeters: info.vis,
-      climateProfile: info.profile,
+      cityId: live.cityId,
+      cityName: live.cityName,
+      arrivalDateIso: live.arrivalDateIso,
+      currentTempC: live.currentTempC,
+      minTempC: live.minTempC,
+      maxTempC: live.maxTempC,
+      visibilityMeters: live.visibilityMeters,
+      climateProfile: live.climateProfile,
+      dataSource: live.dataSource,
     };
   }
 }

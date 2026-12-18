@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getServerSession } from '@/server/auth/session';
 import { DomainError } from '@/server/domain/errors';
+import { fetchLiveCorridorVisibility } from '@/server/live/open-meteo';
 import { publishSqsMessage } from '@/server/repositories/aws-clients';
 import { getServerContainer } from '@/server/runtime';
 
@@ -48,30 +49,32 @@ export async function GET(req: Request) {
   const skuId = searchParams.get('skuId') || 'SKU-DOWN-LT-01';
 
   const container = await getServerContainer();
-  const [hazards, userOrders, awaitingZoneOrders] = await Promise.all([
+  const [hazards, userOrders, awaitingZoneOrders, liveCorridor] = await Promise.all([
     container.fogRepo.listActiveHazards(corridorId),
     container.fogRepo.listOrdersForUser(session.userSub),
     container.fogRepo.listAwaitingOrdersInZoneSku(cityZone, skuId),
+    fetchLiveCorridorVisibility(corridorId),
   ]);
 
-  const convergingDelayedTrains = hazards.some((h) => h.hazardType === 'DENSE_FOG_BLACKSPOT') ? 4 : 1;
-  const junctionAlert =
-    convergingDelayedTrains >= 3
-      ? {
-          junction: 'NEW DELHI (NDLS) / ANAND VIHAR CONVERGENCE',
-          convergingTrains: convergingDelayedTrains,
-          stampedeRisk: 'HIGH',
-          advisory:
-            '4 fog-delayed trains converging within ±45 min. Senior travelers advised to wait at Executive Lounge / Platform 16 Concourse.',
-        }
-      : null;
+  const denseFogActive = liveCorridor.fogAlertActive || hazards.some((h) => h.hazardType === 'DENSE_FOG_BLACKSPOT');
+  const junctionAlert = denseFogActive
+    ? {
+        junction: liveCorridor.corridorName,
+        visibilityMeters: liveCorridor.visibilityMeters,
+        riskLevel: 'HIGH',
+        advisory:
+          'Dense winter fog (< 50m visibility) reported along this highway corridor. Auto-shift your hotel delivery and pickup slots by 45 minutes and keep hazard lights on.',
+      }
+    : null;
 
   return NextResponse.json({
     corridorId,
+    liveCorridor,
     hazards,
     junctionAlert,
     userOrders,
     awaitingZoneOrders,
+    dataSource: liveCorridor.dataSource,
     wsEndpoint: process.env.NEXT_PUBLIC_FOG_WS_URL || null,
   });
 }
