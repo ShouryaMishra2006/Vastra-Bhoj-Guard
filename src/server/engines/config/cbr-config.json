@@ -1,0 +1,37 @@
+{
+  "topK": 5,
+  "featureRanges": {
+    "monthsUsedMax": 60,
+    "tripCountMax": 30
+  },
+  "featureWeights": {
+    "s3ProofInspectionScore": 0.35,
+    "monthsUsed": 0.25,
+    "tripCount": 0.20,
+    "climateSeverity": 0.20
+  },
+  "climateSeverityMap": {
+    "MILD_WINTER_DRY": 0.3,
+    "RAIN_CHILL": 0.6,
+    "SUBZERO_FOG_WINDY": 1.0
+  },
+  "floorPriceRatioByFabric": {
+    "DOWN_800": 0.20,
+    "HARDSHELL_GORE": 0.20,
+    "SYNTHETIC_PRIMALOFT": 0.18,
+    "WOOL_MERINO": 0.15,
+    "THERMAL_FLEECE": 0.15
+  },
+  "minAbsoluteFloorInr": 120,
+  "cycleStepDownRate": 0.22,
+  "maxDegradationRatio": 0.85,
+  "proofPenaltyThreshold": 0.45,
+  "proofPenaltySlope": 0.25,
+  "sanitizationFeeByCategory": {
+    "OUTERWEAR": 40,
+    "MID_LAYER": 35,
+    "FOOTWEAR": 35,
+    "ACCESSORY": 30,
+    "NUTRITION": 0
+  }
+}

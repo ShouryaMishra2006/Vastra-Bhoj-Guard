@@ -1,0 +1,50 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-page: #f8fafc;
+  --bg-surface: #ffffff;
+  --bg-muted: #f1f5f9;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --border-color: #cbd5e1;
+  --accent-primary: #0369a1;
+  --accent-primary-hover: #075985;
+  --danger-bg: #fef2f2;
+  --danger-text: #b91c1c;
+  --danger-border: #fca5a5;
+}
+
+html[data-senior-mode="true"] {
+  font-size: 20px;
+  --bg-page: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-muted: #fef9c3;
+  --text-primary: #000000;
+  --text-secondary: #111827;
+  --border-color: #000000;
+  --accent-primary: #003399;
+  --accent-primary-hover: #001f66;
+  --danger-bg: #fff1f2;
+  --danger-text: #881337;
+  --danger-border: #000000;
+}
+
+body {
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+html[data-senior-mode="true"] button,
+html[data-senior-mode="true"] input,
+html[data-senior-mode="true"] select,
+html[data-senior-mode="true"] a {
+  min-height: 48px;
+}
+
+html[data-senior-mode="true"] *:focus-visible {
+  outline: 4px solid #f59e0b;
+  outline-offset: 2px;
+}
