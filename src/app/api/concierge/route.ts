@@ -50,13 +50,13 @@ export async function POST(req: Request) {
     });
 
     const [generalItems, cityItems, mildItems, zoneUnits] = await Promise.all([
-      container.catalogRepo.queryGeneralCatalog({ climateProfile: 'SUBZERO_FOG_WINDY', limit: 20 }),
+      container.catalogRepo.queryGeneralCatalog({ climateProfile: 'SUBZERO_FOG_WINDY', limit: 50 }),
       container.catalogRepo.queryCityCatalog({
         climateProfile: weather.climateProfile,
         cityId: intent.cityId,
-        limit: 20,
+        limit: 50,
       }),
-      container.catalogRepo.queryGeneralCatalog({ climateProfile: 'MILD_WINTER_DRY', limit: 20 }),
+      container.catalogRepo.queryGeneralCatalog({ climateProfile: 'MILD_WINTER_DRY', limit: 50 }),
       container.circularRepo.listInventoryByZone(intent.cityId, 'AVAILABLE'),
     ]);
 
@@ -82,6 +82,8 @@ export async function POST(req: Request) {
       plan,
       narrative: llm.narrative,
       llmProvider: llm.provider,
+      weatherDataSource: weather.dataSource,
+      cityName: weather.cityName,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Concierge error';

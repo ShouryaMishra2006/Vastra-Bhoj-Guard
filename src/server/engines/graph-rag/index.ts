@@ -92,7 +92,7 @@ export interface ConciergeRecommendationPlan {
   readonly bedrockPrompt: string;
 }
 
-const KNOWN_CITIES = ['MANALI', 'NEW_DELHI', 'DELHI', 'SHIMLA', 'GORAKHPUR', 'AGRA', 'LEH', 'SRINAGAR'];
+const KNOWN_CITIES = ['MANALI', 'NEW_DELHI', 'DELHI', 'SHIMLA', 'GORAKHPUR', 'AGRA', 'LEH', 'SRINAGAR', 'MUMBAI'];
 
 /**
  * Extracts structured travel, age, budget, and health intent from natural-language or voice input.
@@ -135,11 +135,17 @@ export function parseConciergeIntent(rawQuery: string): ParsedConciergeIntent {
   if (lower.includes('joint') || lower.includes('arthritis') || lower.includes('knee')) {
     healthConstraints.push('JOINT_CARE');
   }
-  if (lower.includes('fog') || lower.includes('asthma') || lower.includes('breath') || lower.includes('respiratory')) {
+  if (lower.includes('fog') || lower.includes('smog') || lower.includes('asthma') || lower.includes('breath') || lower.includes('respiratory')) {
     healthConstraints.push('RESPIRATORY_FOG');
   }
   if (lower.includes('bp') || lower.includes('salt') || lower.includes('sodium')) {
     healthConstraints.push('LOW_SODIUM');
+  }
+  if (lower.includes('diabet') || lower.includes('sugar') || lower.includes('low-gi') || lower.includes('low gi')) {
+    healthConstraints.push('DIABETIC_FRIENDLY');
+  }
+  if (lower.includes('kid') || lower.includes('child') || lower.includes('immunity')) {
+    healthConstraints.push('KIDS_IMMUNITY');
   }
 
   let layoverHours: number | undefined;
@@ -172,7 +178,7 @@ export function traverseAdjacencySubgraph(params: {
   readonly maxEdgesPerHop?: number;
 }): SubgraphRetrievalResult {
   const maxHops = params.maxHops ?? 3;
-  const maxEdgesPerHop = params.maxEdgesPerHop ?? 6;
+  const maxEdgesPerHop = params.maxEdgesPerHop ?? 12;
 
   const visitedKeys = new Set<string>();
   const visitedNodes: GraphNode[] = [];
@@ -337,11 +343,11 @@ export function rankCollectionsWithGuardrails(params: {
       continue;
     }
     if (candidate.item.category === 'NUTRITION') {
-      if (nutritionBundle.length < 2) {
+      if (nutritionBundle.length < 3) {
         nutritionBundle.push(candidate);
         runningCost += effectiveCost;
       }
-    } else if (clothingBundle.length < 3) {
+    } else if (clothingBundle.length < 5) {
       clothingBundle.push(candidate);
       runningCost += effectiveCost;
     }
