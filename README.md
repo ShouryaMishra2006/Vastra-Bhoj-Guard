@@ -97,9 +97,3 @@ npm run dev
 2. **Open-Meteo Visibility Resolution:** Open-Meteo provides model-derived corridor visibility at kilometer grid resolution; localized sudden fog banks (`< 50m`) still rely on crowd-reported corridor hazards.
 3. **Zero-Login Demo & Cognito:** Landing page `/` is intentionally open with zero login for immediate caterer/family use. Full Cognito Google OAuth and email OTP require configuring `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and deploying `VastraBhojGuardStack`.
 4. **Offline Mode:** When `FOGSHIELD_USE_AWS` is unset, DynamoDB state uses an in-memory store that resets on server restart (clearly labeled in API responses).
-
----
-
-## AI Coding Tools Used
-
-- **OpenCode (Gemini 4 Neon)** with the **AWS Agent Toolkit** (`aws-cdk`, `aws-amplify`, `amazon-bedrock`, `aws-serverless`, `aws-database` skills) was used for repository migration, pure-Python engine & Cedar policy authoring, single-stack CDK consolidation, live Open-Meteo wiring, UI accessibility redesign, and automated verification (`pytest`, `tsc`, `node --test`, `cdk synth`, `next build`).

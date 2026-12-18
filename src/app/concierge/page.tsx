@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Mic, Send, Sparkles, Volume2 } from 'lucide-react';
+import { Compass, Mic, Send, Volume2 } from 'lucide-react';
 import { useSpeechAlerts } from '@/hooks/useSpeechAlerts';
 import type { ConciergeRecommendationPlan } from '@/server/engines/graph-rag';
 
@@ -42,7 +42,7 @@ export default function ConciergePage() {
     <div className="space-y-6">
       <div>
         <h1 className="flex items-center gap-2 text-2xl font-bold">
-          <Sparkles className="h-6 w-6 text-sky-700" />
+          <Compass className="h-6 w-6 text-neutral-900" />
           Destination Winter Packing &amp; Nutrition Guide
         </h1>
         <p className="text-sm opacity-80">

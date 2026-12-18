@@ -5,14 +5,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   AlertTriangle,
+  Compass,
   Eye,
   HeartHandshake,
   LifeBuoy,
+  Mountain,
   PhoneCall,
   Recycle,
-  ShieldCheck,
   ShoppingBag,
-  Sparkles,
   Users,
   Volume2,
   VolumeX,
@@ -22,11 +22,11 @@ import { useSeniorMode } from '@/hooks/useSeniorMode';
 import { useSpeechAlerts } from '@/hooks/useSpeechAlerts';
 
 const NAV_LINKS = [
-  { href: '/', label: 'BhojGuard & Home', icon: ShieldCheck },
-  { href: '/concierge', label: 'Packing Guide', icon: Sparkles },
+  { href: '/', label: 'Explore', icon: Mountain },
+  { href: '/concierge', label: 'Packing Guide', icon: Compass },
   { href: '/catalog', label: 'Winter Gear', icon: ShoppingBag },
   { href: '/circular', label: 'Wear & Pass-It-On', icon: Recycle },
-  { href: '/fog-mode', label: 'Fog & Highway Safety', icon: AlertTriangle },
+  { href: '/fog-mode', label: 'Fog Safety', icon: AlertTriangle },
   { href: '/family', label: 'Family Groups', icon: Users },
   { href: '/auth', label: 'Sign In', icon: HeartHandshake },
 ];
@@ -71,36 +71,54 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col">
       <header
-        className="sticky top-0 z-30 border-b px-4 py-3"
+        className="sticky top-0 z-30 border-b backdrop-blur-md"
         style={{
-          backgroundColor: 'var(--bg-surface)',
+          backgroundColor: 'rgba(255, 255, 255, 0.92)',
           borderColor: 'var(--border-color)',
         }}
       >
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-800 text-amber-50 shadow-sm">
-              <ShieldCheck className="h-5 w-5" />
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-950 text-white">
+              <Mountain className="h-4.5 w-4.5" />
             </span>
-            <div>
-              <div className="font-display text-lg font-bold leading-tight">Vastra-Bhoj-Guard</div>
-              <div className="text-xs opacity-75">Festive Food Safety • Circular Winter Wear • Fog Protection</div>
-            </div>
+            <span className="text-base font-extrabold tracking-[0.14em] uppercase text-neutral-950">
+              VASTRA BHOJ
+            </span>
           </Link>
+
+          <nav className="hidden lg:flex items-center gap-1">
+            {NAV_LINKS.map((item) => {
+              const active = pathname === item.href;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+                    active
+                      ? 'bg-neutral-950 text-white'
+                      : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950'
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={toggleSeniorMode}
               aria-pressed={seniorMode}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                 seniorMode
                   ? 'border-black bg-amber-300 text-black'
-                  : 'border-stone-300 bg-stone-100 text-stone-900 hover:bg-stone-200'
+                  : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100'
               }`}
             >
-              <Eye className="h-4 w-4" />
-              {seniorMode ? 'Large Text & High Contrast: ON' : 'Large Text / High Contrast'}
+              <Eye className="h-3.5 w-3.5" />
+              {seniorMode ? 'Large Text: ON' : 'Large Text'}
             </button>
 
             <button
@@ -112,24 +130,25 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 }
               }}
               aria-pressed={audioEnabled}
-              className="inline-flex items-center gap-2 rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-semibold text-stone-900 hover:bg-stone-100"
+              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-100"
             >
-              {audioEnabled ? <Volume2 className="h-4 w-4 text-amber-800" /> : <VolumeX className="h-4 w-4 text-stone-500" />}
-              <span className="hidden sm:inline">{audioEnabled ? 'Voice Alerts ON' : 'Voice Muted'}</span>
+              {audioEnabled ? <Volume2 className="h-3.5 w-3.5 text-neutral-950" /> : <VolumeX className="h-3.5 w-3.5 text-neutral-500" />}
+              <span className="hidden sm:inline">{audioEnabled ? 'Audio ON' : 'Muted'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSosOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl border-2 border-red-900 bg-red-700 px-4 py-2 text-sm font-bold text-white shadow-sm hover:bg-red-800"
+              className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-neutral-800"
             >
-              <LifeBuoy className="h-4 w-4" />
+              <LifeBuoy className="h-3.5 w-3.5 text-red-400" />
               24/7 Support &amp; SOS
             </button>
           </div>
         </div>
 
-        <nav className="mx-auto mt-3 flex max-w-7xl gap-1 overflow-x-auto pb-1">
+        {/* Mobile / tablet compact nav */}
+        <nav className="mx-auto flex lg:hidden max-w-7xl gap-1 overflow-x-auto px-4 pb-2.5">
           {NAV_LINKS.map((item) => {
             const active = pathname === item.href;
             const Icon = item.icon;
@@ -137,13 +156,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-semibold transition ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                   active
-                    ? 'bg-amber-800 text-white'
-                    : 'text-stone-700 hover:bg-stone-100 hover:text-stone-950'
+                    ? 'bg-neutral-950 text-white'
+                    : 'text-neutral-700 hover:bg-neutral-100'
                 }`}
               >
-                <Icon className="h-4 w-4" />
+                <Icon className="h-3.5 w-3.5" />
                 {item.label}
               </Link>
             );
@@ -158,7 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           role="dialog"
           aria-modal="true"
           aria-label="24/7 Human Support and SOS Drawer"
-          className="fixed inset-0 z-50 flex justify-end bg-black/60"
+          className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs"
         >
           <div
             className="flex h-full w-full max-w-md flex-col justify-between border-l p-6 shadow-2xl overflow-y-auto"
@@ -176,28 +195,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => setSosOpen(false)}
-                  className="rounded-lg border p-2 hover:bg-stone-100"
+                  className="rounded-full border p-2 hover:bg-neutral-100"
                   aria-label="Close Support Drawer"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
-              <div className="rounded-xl border-2 border-red-300 bg-red-50 p-4 text-red-950">
+              <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-red-950">
                 <p className="font-bold">24/7 Winter Travel &amp; Food Safety Helpline</p>
                 <p className="mt-1 text-sm">
                   Speak right away with a live coordinator for dense highway fog delays, senior assistance, hotel delivery changes, or urgent food-rescue pickups.
                 </p>
                 <a
                   href="tel:+911800112026"
-                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-red-700 px-4 py-3 font-bold text-white hover:bg-red-800"
+                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-950 px-4 py-3 font-bold text-white hover:bg-neutral-800"
                 >
                   <PhoneCall className="h-5 w-5" />
                   Call 24/7 Toll-Free: 1800-11-2026
                 </a>
               </div>
 
-              <div className="space-y-3 rounded-xl border p-4">
+              <div className="space-y-3 rounded-2xl border p-4">
                 <h3 className="font-bold">One-Tap Highway SOS &amp; Family Alert</h3>
                 <p className="text-sm opacity-80">
                   Sends a temporary fog hazard alert to nearby travelers on your highway and notifies everyone in your family group immediately.
@@ -207,7 +226,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <select
                     value={sosCorridor}
                     onChange={(e) => setSosCorridor(e.target.value)}
-                    className="mt-1 w-full rounded-lg border px-3 py-2"
+                    className="mt-1 w-full rounded-xl border px-3 py-2"
                   >
                     <option value="GKP-NDLS-NH27">NH-27 (Gorakhpur – Barabanki – Lucknow)</option>
                     <option value="YAMUNA-NH44-MANALI">Yamuna Expressway &amp; NH-44 toward Manali</option>
@@ -219,13 +238,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   type="button"
                   disabled={sosSubmitting}
                   onClick={triggerOneTapSos}
-                  className="w-full rounded-xl border-2 border-black bg-amber-400 px-4 py-3 font-extrabold text-black hover:bg-amber-500 disabled:opacity-60"
+                  className="w-full rounded-xl bg-red-700 px-4 py-3 font-bold text-white hover:bg-red-800 disabled:opacity-60"
                 >
                   {sosSubmitting ? 'Sending SOS Alert...' : 'ONE-TAP SOS: Alert Family & Nearby Travelers'}
                 </button>
 
                 {sosStatus && (
-                  <div className="rounded-lg border border-emerald-400 bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
+                  <div className="rounded-xl border border-emerald-400 bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
                     {sosStatus}
                   </div>
                 )}
