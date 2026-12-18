@@ -16,6 +16,7 @@ export class DatabaseBlock extends Construct {
   public readonly corridorHazardsTable: dynamodb.Table;
   public readonly webSocketConnectionsTable: dynamodb.Table;
   public readonly idempotencyLocksTable: dynamodb.Table;
+  public readonly foodBatchesTable: dynamodb.Table;
 
   constructor(scope: Construct, id: string) {
     super(scope, id);
@@ -159,12 +160,25 @@ export class DatabaseBlock extends Construct {
       projectionType: dynamodb.ProjectionType.ALL,
     });
 
-    // 13. Distributed Idempotency Locks (TTL auto-expiry)
+    // 12. Distributed Idempotency Locks (TTL auto-expiry)
     this.idempotencyLocksTable = new dynamodb.Table(this, 'IdempotencyLocksTable', {
       ...baseProps,
       partitionKey: { name: 'PK', type: dynamodb.AttributeType.STRING }, // IDEMP#<scope>#<key>
       sortKey: { name: 'SK', type: dynamodb.AttributeType.STRING }, // LOCK
       timeToLiveAttribute: 'expiresAt',
+    });
+
+    // 13. BhojGuard Food Safety Batches (Conditional Claims & Step Functions Task Tokens)
+    this.foodBatchesTable = new dynamodb.Table(this, 'FoodBatchesTable', {
+      ...baseProps,
+      partitionKey: { name: 'PK', type: dynamodb.AttributeType.STRING }, // BATCH#<batchId>
+      sortKey: { name: 'SK', type: dynamodb.AttributeType.STRING }, // META
+    });
+    this.foodBatchesTable.addGlobalSecondaryIndex({
+      indexName: 'GSI1',
+      partitionKey: { name: 'GSI1_PK', type: dynamodb.AttributeType.STRING }, // STATUS#<status>
+      sortKey: { name: 'GSI1_SK', type: dynamodb.AttributeType.STRING }, // <zeroPadUpdatedAt>#<batchId>
+      projectionType: dynamodb.ProjectionType.ALL,
     });
   }
 }

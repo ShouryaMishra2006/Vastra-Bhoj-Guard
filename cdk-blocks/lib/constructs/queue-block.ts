@@ -36,6 +36,7 @@ export class QueueWithDlq extends Construct {
 export class QueueBlock extends Construct {
   public readonly familyInviteQueue: QueueWithDlq;
   public readonly familyAlertQueue: QueueWithDlq;
+  public readonly bhojguardClaimQueue: QueueWithDlq;
 
   constructor(scope: Construct, id: string) {
     super(scope, id);
@@ -48,6 +49,11 @@ export class QueueBlock extends Construct {
     this.familyAlertQueue = new QueueWithDlq(this, 'FamilyAlertQueue', {
       queueNamePrefix: 'vastrabhoj-family-alerts',
       visibilityTimeoutSeconds: 45,
+    });
+
+    this.bhojguardClaimQueue = new QueueWithDlq(this, 'BhojGuardClaimQueue', {
+      queueNamePrefix: 'vastrabhoj-bhojguard-claims',
+      visibilityTimeoutSeconds: 60,
     });
   }
 }
