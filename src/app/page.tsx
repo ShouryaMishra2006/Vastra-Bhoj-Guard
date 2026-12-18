@@ -242,6 +242,42 @@ export default function HomePage() {
   const [selectedCycle, setSelectedCycle] = useState<0 | 1 | 2>(0);
   const [pickupShifted, setPickupShifted] = useState(false);
 
+  // Create a Trip section state (saved to Personal Space)
+  const [tripCity, setTripCity] = useState<'MANALI' | 'GORAKHPUR' | 'NEW_DELHI' | 'SHIMLA'>('MANALI');
+  const [tripArrival, setTripArrival] = useState(() => new Date(Date.now() + 2 * 86400_000).toISOString().slice(0, 10));
+  const [tripDeparture, setTripDeparture] = useState(() => new Date(Date.now() + 6 * 86400_000).toISOString().slice(0, 10));
+  const [tripName, setTripName] = useState('');
+  const [createdTripMsg, setCreatedTripMsg] = useState<string | null>(null);
+  const [creatingTrip, setCreatingTrip] = useState(false);
+
+  async function handleCreateTrip(e: React.FormEvent) {
+    e.preventDefault();
+    setCreatingTrip(true);
+    setCreatedTripMsg(null);
+    try {
+      const res = await fetch('/api/personal-space', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'CREATE_TRIP',
+          destinationCity: tripCity,
+          arrivalDate: tripArrival,
+          departureDate: tripDeparture,
+          tripTitle: tripName.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setTripName('');
+        setCreatedTripMsg(
+          `Trip "${data.trip.tripTitle}" (${data.trip.arrivalDate} → ${data.trip.departureDate}) saved to your Personal Space!`,
+        );
+      }
+    } finally {
+      setCreatingTrip(false);
+    }
+  }
+
   const runBhojGuard = useCallback(
     async (opts: {
       fc: FoodClassId;
@@ -1101,6 +1137,112 @@ export default function HomePage() {
               </div>
             </div>
           </>
+        )}
+      </section>
+
+      {/* Create a Winter Trip Section -> Syncs to Personal Space */}
+      <section className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-[#f7f6f2] px-3 py-1 text-xs font-semibold text-neutral-700">
+              <MapPin className="h-3.5 w-3.5 text-neutral-900" />
+              Personal Trip Planner
+            </span>
+            <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-neutral-950 sm:text-4xl">
+              Create Your Winter Trip
+            </h2>
+            <p className="mt-1 max-w-2xl text-sm text-neutral-600">
+              Set your destination city, arrival date, and departure date. Your trip appears in <strong>My Space</strong> so you can rent or buy winter gear for it, track deliveries live, chat with your rider, and review items after your trip ends.
+            </p>
+          </div>
+          <Link
+            href="/personal"
+            className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-bold text-neutral-900 hover:bg-neutral-100"
+          >
+            Open My Space <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <form
+          onSubmit={handleCreateTrip}
+          className="grid gap-3 rounded-2xl border border-neutral-200 bg-[#f7f6f2] p-4 sm:grid-cols-2 lg:grid-cols-5 items-end"
+        >
+          <label className="text-xs font-bold text-neutral-600">
+            Destination City
+            <select
+              value={tripCity}
+              onChange={(e) => setTripCity(e.target.value as 'MANALI' | 'GORAKHPUR' | 'NEW_DELHI' | 'SHIMLA')}
+              className="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold text-neutral-950"
+            >
+              <option value="MANALI">Manali</option>
+              <option value="GORAKHPUR">Gorakhpur</option>
+              <option value="NEW_DELHI">New Delhi</option>
+              <option value="SHIMLA">Shimla</option>
+            </select>
+          </label>
+
+          <label className="text-xs font-bold text-neutral-600">
+            Arrival Date
+            <input
+              type="date"
+              value={tripArrival}
+              onChange={(e) => setTripArrival(e.target.value)}
+              required
+              className="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold text-neutral-950"
+            />
+          </label>
+
+          <label className="text-xs font-bold text-neutral-600">
+            Departure Date
+            <input
+              type="date"
+              value={tripDeparture}
+              onChange={(e) => setTripDeparture(e.target.value)}
+              required
+              className="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold text-neutral-950"
+            />
+          </label>
+
+          <label className="text-xs font-bold text-neutral-600">
+            Trip Name (Optional)
+            <input
+              value={tripName}
+              onChange={(e) => setTripName(e.target.value)}
+              placeholder="e.g. Manali New Year Trip"
+              className="mt-1 w-full rounded-xl border border-neutral-300 bg-white px-3 py-2 text-sm font-semibold text-neutral-950"
+            />
+          </label>
+
+          <button
+            type="submit"
+            disabled={creatingTrip}
+            className="rounded-full bg-neutral-950 px-5 py-2.5 text-xs font-bold text-white hover:bg-neutral-800 disabled:opacity-60"
+          >
+            {creatingTrip ? 'Saving Trip...' : 'Create Trip'}
+          </button>
+        </form>
+
+        {createdTripMsg && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-4">
+            <span className="inline-flex items-center gap-2 text-sm font-bold text-[#14532d]">
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+              {createdTripMsg}
+            </span>
+            <div className="flex gap-2">
+              <Link
+                href={`/catalog?city=${encodeURIComponent(tripCity)}`}
+                className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-bold text-neutral-900 hover:bg-neutral-100"
+              >
+                Rent / Buy Gear for Trip
+              </Link>
+              <Link
+                href="/personal"
+                className="inline-flex items-center gap-1 rounded-full bg-[#14532d] px-3.5 py-1.5 text-xs font-bold text-white"
+              >
+                View in My Space <ArrowUpRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </div>
         )}
       </section>
 

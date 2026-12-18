@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   AlertTriangle,
+  Briefcase,
   Compass,
   Eye,
   HeartHandshake,
@@ -23,6 +24,7 @@ import { useSpeechAlerts } from '@/hooks/useSpeechAlerts';
 
 const NAV_LINKS = [
   { href: '/', label: 'Explore', icon: Mountain },
+  { href: '/personal', label: 'My Space', icon: Briefcase },
   { href: '/concierge', label: 'Packing Guide', icon: Compass },
   { href: '/catalog', label: 'Winter Gear', icon: ShoppingBag },
   { href: '/circular', label: 'Wear & Pass-It-On', icon: Recycle },
