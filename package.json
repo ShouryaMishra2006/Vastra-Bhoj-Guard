@@ -1,8 +1,8 @@
 {
-  "name": "fogshield-circular-travel",
-  "version": "0.1.0",
+  "name": "vastra-bhoj-guard",
+  "version": "1.0.0",
   "private": true,
-  "description": "FogShield & Circular Winter Travel Concierge (Next.js App Router + TypeScript + AWS-Native + AI Systems)",
+  "description": "Vastra-Bhoj-Guard — Festive Winter Travel, Wedding Food-Safety Window, Circular Winter Gear & Fog Safety Companion",
   "type": "commonjs",
   "scripts": {
     "dev": "next dev",
