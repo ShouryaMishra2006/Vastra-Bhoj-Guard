@@ -122,7 +122,8 @@ export function retrieveNearestCases(
         w.tripCount * dTrips * dTrips +
         w.climateSeverity * dClimate * dClimate,
     );
-    const similarity = 1 / (1 + distance);
+    // Sharp inverse-distance-squared kernel weights genuinely close neighbors strongly
+    const similarity = 1 / (1 + 8 * distance * distance);
 
     matches.push({
       caseId: c.caseId,

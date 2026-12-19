@@ -1,5 +1,6 @@
 import type { CatalogItem, CorridorHazard, DestinationReview, GearInventoryUnit } from '../domain/types';
 import { Keys } from '../domain/keys';
+import garmentBenchmarkJson from '../../../data/garment_degradation_benchmark.json';
 import type { DegradationCaseRecord } from '../engines/cbr-degradation';
 import type { GraphEdge, GraphNode } from '../engines/graph-rag';
 import { BhojGuardRepository } from './bhojguard-repo';
@@ -503,58 +504,18 @@ export const SEED_CATALOG_ITEMS: readonly CatalogItem[] = [
   },
 ];
 
-export const SEED_DEGRADATION_CASES: readonly DegradationCaseRecord[] = [
-  {
-    caseId: 'CASE-DOWN-001',
-    fabricType: 'DOWN_800',
-    monthsUsed: 8,
-    tripCount: 4,
-    climateSeverity: 1.0,
-    s3ProofInspectionScore: 0.88,
-    observedDegradationRatio: 0.19,
-    createdAtMs: 1765000000000,
-  },
-  {
-    caseId: 'CASE-DOWN-002',
-    fabricType: 'DOWN_800',
-    monthsUsed: 18,
-    tripCount: 9,
-    climateSeverity: 1.0,
-    s3ProofInspectionScore: 0.72,
-    observedDegradationRatio: 0.34,
-    createdAtMs: 1765100000000,
-  },
-  {
-    caseId: 'CASE-DOWN-003',
-    fabricType: 'DOWN_800',
-    monthsUsed: 30,
-    tripCount: 16,
-    climateSeverity: 0.6,
-    s3ProofInspectionScore: 0.55,
-    observedDegradationRatio: 0.49,
-    createdAtMs: 1765200000000,
-  },
-  {
-    caseId: 'CASE-GORE-001',
-    fabricType: 'HARDSHELL_GORE',
-    monthsUsed: 12,
-    tripCount: 6,
-    climateSeverity: 1.0,
-    s3ProofInspectionScore: 0.85,
-    observedDegradationRatio: 0.22,
-    createdAtMs: 1765300000000,
-  },
-  {
-    caseId: 'CASE-FLEECE-001',
-    fabricType: 'THERMAL_FLEECE',
-    monthsUsed: 10,
-    tripCount: 5,
-    climateSeverity: 0.3,
-    s3ProofInspectionScore: 0.8,
-    observedDegradationRatio: 0.25,
-    createdAtMs: 1765400000000,
-  },
-];
+export const SEED_DEGRADATION_CASES: readonly DegradationCaseRecord[] = (
+  garmentBenchmarkJson.cases as readonly DegradationCaseRecord[]
+).map((c) => ({
+  caseId: c.caseId,
+  fabricType: c.fabricType,
+  monthsUsed: c.monthsUsed,
+  tripCount: c.tripCount,
+  climateSeverity: c.climateSeverity,
+  s3ProofInspectionScore: c.s3ProofInspectionScore,
+  observedDegradationRatio: c.observedDegradationRatio,
+  createdAtMs: c.createdAtMs,
+}));
 
 export const SEED_GRAPH_NODES: readonly GraphNode[] = [
   // Cities

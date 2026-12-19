@@ -1,14 +1,14 @@
 {
-  "topK": 5,
+  "topK": 3,
   "featureRanges": {
     "monthsUsedMax": 60,
     "tripCountMax": 30
   },
   "featureWeights": {
-    "s3ProofInspectionScore": 0.35,
+    "s3ProofInspectionScore": 0.50,
     "monthsUsed": 0.25,
-    "tripCount": 0.20,
-    "climateSeverity": 0.20
+    "tripCount": 0.15,
+    "climateSeverity": 0.10
   },
   "climateSeverityMap": {
     "MILD_WINTER_DRY": 0.3,
