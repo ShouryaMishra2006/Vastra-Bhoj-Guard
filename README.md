@@ -24,12 +24,20 @@ Built with **Next.js 15 (App Router) + TypeScript + Python 3.12 + AWS CDK (Singl
      4. `forbid-claim-without-valid-eta` (`pickupEtaMinutes <= remainingSafeMinutes`)
    - **AWS Step Functions (`waitForTaskToken`)** with dynamic timeout (`$.remainingSafeSeconds`) catching `States.Timeout` and auto-routing unclaimed batches to `COMPOST_BIOGAS`.
    - **DynamoDB Conditional Claims** (`attribute_not_exists(claimedByOrgId) AND #status = :open`) so two NGOs can never claim the same batch.
-   - **Amazon Bedrock EN/HI Explainer + Deterministic Numeric Fact-Checker + Amazon Polly Audio** (`Aditi` / `Kajal` voices), falling back immediately to verified EN/HI templates on any number mismatch or throttling.
+   - **Live AWS execution loop (single stack `VastraBhojGuardStack`)**:
+     - `BhojGuardEvaluateFn` persists the batch in `FoodBatchesTable` and starts **AWS Step Functions `waitForTaskToken`** (dynamic `$.remainingSafeSeconds` timeout, or a 5–60s `demoTimeoutSeconds` demo timeout) and returns an **Execution Receipt** (`executionArn`, region, measured latency, Bedrock/Polly sources).
+     - `BhojGuardTokenRecorderFn` consumes the claim queue (SQS), persists `taskToken` onto the batch row, and lets `BhojGuardClaimFn` enforce **Amazon Verified Permissions** Cedar policies, run the **DynamoDB conditional claim** (`attribute_not_exists(claimedByOrgId) AND #status = :open`), and call `SendTaskSuccess`.
+     - When the countdown expires unclaimed, Step Functions `Catch(States.Timeout)` invokes `BhojGuardTimeoutFn`, which atomically routes the batch to `COMPOST_BIOGAS` (`attribute_not_exists(claimedByOrgId)` guard) and updates `GSI1_PK`/`GSI1_SK`.
+     - `GET /bhojguard/batch/{batchId}` (proxied by `/api/bhojguard?batchId=...`) returns live `OPEN` / `CLAIMED` / `COMPOST_BIOGAS` status for the UI receipt strip.
+   - **Amazon Bedrock (`amazon.nova-lite-v1:0` Converse API) EN/HI Explainer + Deterministic Numeric Fact-Checker + SHA-256 S3-Cached Amazon Polly Audio** (`Aditi` / `Kajal` voices, 15-minute presigned URLs under `polly-cache/`), falling back immediately to verified EN/HI templates + browser SpeechSynthesis on any number mismatch, throttling, or offline execution.
 2. **Destination-First Winter Gear & Nutrition Concierge**
    - Arrival-day climate-grounded recommendations via a DynamoDB adjacency-list knowledge graph (`City -> ClimateProfile -> AgeGroup -> GarmentSKU / FabricTech / NutritionKit / HealthConstraint`) preventing overbuying for mild stops.
    - Zero-padded catalog tables (`GeneralCatalogTable`, `CitySpecificCatalogTable`, `DestinationReviewsTable`) and consistent-hash sharded keyword search (`KeywordSearchIndexTable`, e.g., searching `"bata"` resolves directly without table scans).
 3. **Circular "Wear, Upgrade & Pass-It-On" Lifecycle**
    - Case-Based Reasoning (Retrieve → Reuse → Revise → Retain) in `DegradationCasesTable` using fabric type, months used, trip count, climate exposure, and private S3 proof photo inspection.
+   - **90-case garment resale benchmark** (`data/garment_degradation_benchmark.json`, calibrated across 5 fabric types: `DOWN_800`, `HARDSHELL_GORE`, `SYNTHETIC_PRIMALOFT`, `WOOL_MERINO`, `THERMAL_FLEECE` against Patagonia Worn Wear, REI Re/Supply, Decathlon Second Life, WRAP UK, ISO 12947 Martindale and IDFB fill-power retention tiers).
+   - **Validated CBR** (`topK=3`, weights `0.50 / 0.25 / 0.15 / 0.10`): Leave-One-Out Cross-Validation **MAE 0.0333, RMSE 0.0400, 98.9% within ±10%** vs naive linear baseline **MAE 0.0848**, plus strict monotonicity, Retain-loop convergence and Strict Upgrade Rule tests (`tests/engines/cbr-validation.test.ts`).
+   - **Vision 5-defect photo inspection** (`src/server/engines/vision-inspection/index.ts`): 5 boolean observable defects (pilling/loft flattening −14%, seam abrasion −16%, zipper/snap failure −22%, insulation clumping/water staining −32%, tear/hole −32%), deterministic Bedrock Vision Converse hook when `FOGSHIELD_USE_AWS=true`, non-garment rejection, and **provisional trade-in credit with explicit ±4% uncertainty** finalized at store inspection.
    - Strict trade-in upgrade pricing (`upgradedItemPrice >= degradedTradeInValue`) and `Cycle 0 -> Cycle 1 -> Cycle 2+` circular rental step-down with ₹30–₹40 hotel pickup & sanitization fees and quality-derived floor-price caps.
 4. **Fog-Synced Delivery, Highway Safety & 24/7 Support**
    - Auto-shifts hotel delivery and pickup slots during `< 50m` visibility fog delays on NH-27 and Yamuna Expressway.
@@ -44,12 +52,13 @@ Every card in the UI displays an explicit **`LIVE`** or **`REPLAY`** badge.
 
 | Capability | `LIVE` Mode | `REPLAY` Fallback (Offline / Local Dev) |
 | --- | --- | --- |
-| City weather & arrival forecast (Gorakhpur, New Delhi, Manali, etc.) | Keyless [Open-Meteo Forecast API](https://api.open-meteo.com/v1/forecast) (5-min cache) | Labeled North India winter replay fixtures |
+| City weather & arrival forecast (Gorakhpur, New Delhi, Manali, etc.) | Keyless [Open-Meteo Forecast API](https://api.open-meteo.com/v1/forecast) (5-min cache) | Labeled **Historical Archive** replay of 5 real Open-Meteo ERA5 reanalysis nights (`data/north_india_winter_history.json`, e.g. Jaipur 2024-11-01 32.5°C, Manali 2024-12-28 2.6°C, Gorakhpur 2024-12-18 13.2°C, New Delhi 2024-12-24 13.8°C, Lucknow 2025-12-20 14.3°C) with one-click replay presets and source URLs |
 | Arbitrary city geocoding | Keyless [Open-Meteo Geocoding API](https://geocoding-api.open-meteo.com/v1/search) | Fallback to New Delhi winter profile |
 | Highway corridor visibility (`NH-27`, `Yamuna Expressway`) | Keyless Open-Meteo live visibility + temperature | Labeled `< 50m` winter fog fixture |
 | Food batches, catalog, reviews, search, CBR cases, graph edges | AWS DynamoDB (`FOGSHIELD_USE_AWS=true`) | In-memory DynamoDB-compatible store seeded on startup |
+| BhojGuard evaluation, claims & timeout | Live HTTP API -> Python Lambda + Step Functions `waitForTaskToken` + DynamoDB conditional claims + `GET /bhojguard/batch/{batchId}` | Exact deterministic local TS engine + local OCC repository; UI labels **LIVE AWS EXECUTION RECEIPT** vs **LOCAL DETERMINISTIC REPLAY** |
 | Cedar food-safety guardrails | Amazon Verified Permissions (`VERIFIED_PERMISSIONS_POLICY_STORE_ID`) | Exact deterministic local Cedar evaluator (`services/bhojguard/cedar_eval.py`) |
-| EN/HI plain-language summaries & audio | Amazon Bedrock + numeric fact-checker + Amazon Polly | Verified EN/HI templates + browser SpeechSynthesis |
+| EN/HI plain-language summaries & audio | Amazon Bedrock Converse + numeric fact-checker + SHA-256 S3-cached Amazon Polly presigned MP3 | Verified EN/HI templates + browser SpeechSynthesis |
 | Proof photo uploads | Strictly private S3 bucket via presigned PUT/GET URLs | Local mock upload route (`/api/circular/mock-s3-upload`) |
 
 ---
@@ -73,16 +82,29 @@ All resources are serverless pay-per-request in a single CDK stack (`VastraBhojG
 
 ---
 
+## Real Datasets & Validation Proofs
+
+| Proof | Dataset / Source | Result | Test |
+| --- | --- | --- | --- |
+| Winter wedding-night archive | Open-Meteo Historical Weather Archive API (ERA5 / IFS reanalysis), 5 North-India city nights | Reproducible temperatures from `2.6°C` (Manali) to `32.5°C` (Jaipur), including `> 32°C` USDA `2.0×` trigger | `scripts/fetch-winter-archive.mjs`, `data/north_india_winter_history.json` |
+| Garment degradation CBR | 90 calibrated resale cases across 5 fabric types | LOOCV **MAE 0.0333**, **RMSE 0.0400**, **98.9% within ±10%** (naive linear MAE 0.0848) | `tests/engines/cbr-validation.test.ts` |
+| Microbiological growth curve | Ratkowsky (1982) / USDA ComBase *Bacillus cereus* growth metrics | Python–TypeScript parity across `2°C`–`65°C`, including zero growth below `4°C` / above `50°C` optima cutoffs | `tests/bhojguard/test_combase_parity.py` |
+| Regulatory food-safety engine | FSANZ/FDA 2h/4h, USDA `>32°C` 1h, FDA §3-501.15 depth penalties, 4 Cedar policies | Boundary-by-boundary matrix + local vs live handler tests | `tests/bhojguard/test_engine_and_cedar.py`, `test_live_wiring.py` |
+| Live AWS wiring | Step Functions token queue, DynamoDB conditional claim & timeout, Bedrock fact-checker, Polly S3 cache | Mocked AWS SDK contract tests | `tests/bhojguard/test_live_wiring.py` |
+| Vision photo inspection | 5 observable defect booleans + filename/non-garment guard | Deterministic score + non-garment rejection | `tests/engines/cbr-validation.test.ts` |
+
+---
+
 ## Running Locally & Verification Receipts
 
 ```bash
-# 1. Install dependencies & run TypeScript typecheck + Node repository/engine tests (11/11)
+# 1. Install dependencies & run TypeScript typecheck + Node engine/repository/LOOCV tests (15/15)
 npm ci
 npm run typecheck
 npm test
 
-# 2. Run 124 Python BhojGuard Danger Zone + Cedar boundary tests
-PYTHONPATH=. uv run --with pytest pytest tests/bhojguard/test_engine_and_cedar.py -q
+# 2. Run 151 Python BhojGuard boundary + ComBase parity + live AWS wiring tests
+PYTHONPATH=. uv run --with pytest pytest tests/bhojguard -q
 
 # 3. Synthesize single unified AWS CDK stack (VastraBhojGuardStack -> ap-southeast-1)
 npm run build
@@ -101,3 +123,5 @@ npm run dev
 2. **Open-Meteo Visibility Resolution:** Open-Meteo provides model-derived corridor visibility at kilometer grid resolution; localized sudden fog banks (`< 50m`) still rely on crowd-reported corridor hazards.
 3. **Zero-Login Demo & Cognito:** Landing page `/` is intentionally open with zero login for immediate caterer/family use. Full Cognito Google OAuth and email OTP require configuring `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` and deploying `VastraBhojGuardStack`.
 4. **Offline Mode:** When `FOGSHIELD_USE_AWS` is unset, DynamoDB state uses an in-memory store that resets on server restart (clearly labeled in API responses).
+5. **Provisional Photo-Based Trade-In Quotes:** Vision credit is an estimate derived from 5 photo-observable defects and the closest 3 benchmark cases, with an explicit **±4% uncertainty note**. It is provisional until a store inspection verifies hidden wear (waterproofing delamination, down clumping inside baffles, odour/sanitization grade). Offline mode uses a filename/non-garment guard instead of Bedrock multimodal analysis.
+6. **Historical Archive vs Live Weather:** The 5 replay nights are real reanalysis records, not live forecasts; live cards always show the Open-Meteo retrieval timestamp and are labeled `LIVE` or `HISTORICAL ARCHIVE`.
