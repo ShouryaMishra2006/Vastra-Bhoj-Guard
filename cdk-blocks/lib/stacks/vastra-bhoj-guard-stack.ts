@@ -223,6 +223,16 @@ export class VastraBhojGuardStack extends cdk.Stack {
     );
     this.bhojGuardStateMachine.grantTaskResponse(bhojguardClaimFn);
 
+    const bhojguardStatusFn = new lambda.Function(this, 'BhojGuardStatusFn', {
+      runtime: lambda.Runtime.PYTHON_3_12,
+      handler: 'bhojguard.lambda_handler.get_batch_handler',
+      code: pythonCode,
+      timeout: cdk.Duration.seconds(10),
+      memorySize: 256,
+      environment: bhojguardEnv,
+    });
+    grantScopedTableAccess(this.db.foodBatchesTable, bhojguardStatusFn, ['dynamodb:GetItem']);
+
     // 5. Node.js Intelligence & Realtime Lambdas (CBR, GraphRAG, Fog WebSocket, Family Invites)
     const compiledDist = path.resolve(process.cwd(), 'dist');
     const nodeCodeAssetPath = fs.existsSync(compiledDist)
@@ -282,6 +292,7 @@ export class VastraBhojGuardStack extends cdk.Stack {
 
     this.api.addRoute('/bhojguard/evaluate', [apigwv2.HttpMethod.POST], bhojguardEvaluateFn, false);
     this.api.addRoute('/bhojguard/claim', [apigwv2.HttpMethod.POST], bhojguardClaimFn, false);
+    this.api.addRoute('/bhojguard/batch/{batchId}', [apigwv2.HttpMethod.GET], bhojguardStatusFn, false);
     this.api.addRoute('/cbr/evaluate', [apigwv2.HttpMethod.POST], cbrFn, true);
     this.api.addRoute('/cbr/presign', [apigwv2.HttpMethod.POST], cbrFn, true);
     this.api.addRoute('/concierge/recommend', [apigwv2.HttpMethod.POST], conciergeFn, true);

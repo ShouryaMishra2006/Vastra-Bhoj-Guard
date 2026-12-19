@@ -274,6 +274,86 @@ def claim_handler(event: dict[str, Any], _context: Any = None) -> dict[str, Any]
     )
 
 
+def _ddb_attr(item: dict[str, Any], key: str) -> Any:
+    attr = item.get(key)
+    if not isinstance(attr, dict):
+        return None
+    if "S" in attr:
+        return attr["S"]
+    if "N" in attr:
+        return float(attr["N"]) if "." in attr["N"] else int(attr["N"])
+    if "BOOL" in attr:
+        return bool(attr["BOOL"])
+    return None
+
+
+def get_batch_handler(event: dict[str, Any], _context: Any = None) -> dict[str, Any]:
+    """
+    GET /bhojguard/batch/{batchId}: reads live status from FoodBatchesTable
+    (OPEN -> CLAIMED / COMPOST_BIOGAS / CONTROLLED_REHEAT) for the frontend receipt strip.
+    """
+    path_params = event.get("pathParameters") or {}
+    batch_id = str(path_params.get("batchId") or event.get("batchId") or "").strip()
+    if not batch_id:
+        return _json_response(400, {"error": "batchId path parameter is required."})
+
+    region = os.getenv("AWS_REGION", "ap-southeast-1")
+    table_name = os.getenv("TABLE_FOOD_BATCHES")
+    if not table_name or os.getenv("FOGSHIELD_USE_AWS") != "true":
+        return _json_response(
+            200,
+            {
+                "batchId": batch_id,
+                "found": False,
+                "awsReceipt": {"region": region, "source": "LOCAL_FALLBACK"},
+            },
+        )
+
+    import boto3  # type: ignore
+
+    ddb = boto3.client("dynamodb", region_name=region)
+    try:
+        resp = ddb.get_item(
+            TableName=table_name,
+            Key={"PK": {"S": f"BATCH#{batch_id}"}, "SK": {"S": "META"}},
+            ConsistentRead=True,
+        )
+    except Exception as exc:
+        return _json_response(500, {"error": str(exc)})
+
+    item = resp.get("Item")
+    if not item:
+        return _json_response(
+            404,
+            {
+                "batchId": batch_id,
+                "found": False,
+                "error": f"Food batch {batch_id} not found in {table_name}.",
+                "awsReceipt": {"region": region, "source": "LIVE_DYNAMODB"},
+            },
+        )
+
+    return _json_response(
+        200,
+        {
+            "batchId": batch_id,
+            "found": True,
+            "status": _ddb_attr(item, "status"),
+            "verdict": _ddb_attr(item, "verdict"),
+            "remainingSafeMinutes": _ddb_attr(item, "remainingSafeMinutes"),
+            "workflowState": _ddb_attr(item, "workflowState"),
+            "claimedByOrgId": _ddb_attr(item, "claimedByOrgId"),
+            "updatedAtMs": _ddb_attr(item, "updatedAtMs"),
+            "hasTaskToken": bool(_ddb_attr(item, "taskToken")),
+            "awsReceipt": {
+                "region": region,
+                "source": "LIVE_DYNAMODB",
+                "tableName": table_name,
+            },
+        },
+    )
+
+
 def timeout_handler(event: dict[str, Any], _context: Any = None) -> dict[str, Any]:
     """Invoked by Step Functions Catch(States.Timeout) to route unclaimed food to COMPOST_BIOGAS."""
     batch_id = str(event.get("batchId", "BATCH-UNKNOWN"))

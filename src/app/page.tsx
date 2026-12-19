@@ -253,6 +253,22 @@ export default function HomePage() {
   const [policyCheck, setPolicyCheck] = useState<PolicyCheckResult | null>(null);
   const [timeoutMsg, setTimeoutMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [liveTimeout, setLiveTimeout] = useState<{
+    batchId: string;
+    executionArn: string | null;
+    armedAtMs: number;
+    phase: 'ARMED' | 'CHECKING' | 'OPEN' | 'CLAIMED' | 'COMPOST_BIOGAS' | 'UNKNOWN';
+    statusLabel: string;
+    statusSource: string;
+  } | null>(null);
+  const [policyReceipt, setPolicyReceipt] = useState<{
+    decision?: string;
+    policies?: string[];
+    source?: string;
+    region?: string;
+    latencyMs?: number;
+    sfnTaskSuccessSent?: boolean;
+  } | null>(null);
 
   const historicalRecords = winterHistoryJson.records;
 
@@ -407,6 +423,7 @@ export default function HomePage() {
 
   async function testSafetyPolicy(policyAction: 'donate' | 'claim' | 'reheat' | 'compost', actionLabel: string) {
     if (!result) return;
+    setPolicyReceipt(null);
     const res = await fetch('/api/bhojguard', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -425,6 +442,14 @@ export default function HomePage() {
     const data = await res.json();
     const allowed = res.ok && data.cedar?.decision === 'ALLOW';
     const remMin = data.assessment?.remainingSafeMinutes ?? result.assessment.remainingSafeMinutes;
+    setPolicyReceipt({
+      decision: data.cedar?.decision,
+      policies: data.cedar?.determiningPolicies,
+      source: data.cedar?.source,
+      region: data.awsReceipt?.region,
+      latencyMs: data.awsReceipt?.latencyMs,
+      sfnTaskSuccessSent: data.awsReceipt?.sfnTaskSuccessSent,
+    });
     setPolicyCheck({
       actionLabel,
       allowed,
@@ -434,6 +459,101 @@ export default function HomePage() {
       remainingSafeMinutes: remMin,
       timeoutSeconds: remMin * 60,
     });
+  }
+
+  async function armLiveTimeoutDemo() {
+    const batchId = `BATCH-10S-${Date.now().toString(36).toUpperCase()}`;
+    setLoading(true);
+    setPolicyCheck(null);
+    setPolicyReceipt(null);
+    setTimeoutMsg(null);
+    try {
+      const res = await fetch('/api/bhojguard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'EVALUATE',
+          batchId,
+          cityId,
+          foodClass,
+          containerDepth,
+          hoursUnrefrigerated: Math.min(hoursOut, 1.0),
+          pickupEtaMinutes: 30,
+          ambientTempC: archiveOverrideTempC ?? undefined,
+          demoTimeoutSeconds: 10,
+        }),
+      });
+      const data = (await res.json()) as BhojGuardResponse;
+      if (res.ok) {
+        setResult(data);
+        const receipt = data.awsReceipt;
+        const live = receipt?.mode === 'LIVE_AWS' && Boolean(receipt.executionArn);
+        setLiveTimeout({
+          batchId,
+          executionArn: receipt?.executionArn ?? null,
+          armedAtMs: Date.now(),
+          phase: live ? 'ARMED' : 'UNKNOWN',
+          statusLabel: live
+            ? 'Step Functions waitForTaskToken armed with a 10-second timer. Leave unclaimed and Catch(States.Timeout) invokes timeout_handler to route it to COMPOST_BIOGAS.'
+            : 'Live AWS API is not configured in this preview, so the 10-second timer was evaluated by the local deterministic fallback.',
+          statusSource: receipt?.mode || 'LOCAL_FALLBACK',
+        });
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function refreshLiveTimeoutStatus() {
+    if (!liveTimeout) return;
+    setLiveTimeout((prev) => (prev ? { ...prev, phase: 'CHECKING', statusLabel: 'Reading FoodBatchesTable from AWS...' } : prev));
+    try {
+      const res = await fetch(`/api/bhojguard?batchId=${encodeURIComponent(liveTimeout.batchId)}`, {
+        cache: 'no-store',
+      });
+      const data = await res.json();
+      const status: string | null = data.status ?? data.batch?.status ?? null;
+      const nextPhase: 'OPEN' | 'CLAIMED' | 'COMPOST_BIOGAS' | 'UNKNOWN' =
+        status === 'COMPOST_BIOGAS'
+          ? 'COMPOST_BIOGAS'
+          : status === 'CLAIMED'
+            ? 'CLAIMED'
+            : status === 'OPEN'
+              ? 'OPEN'
+              : 'UNKNOWN';
+      const elapsedSec = Math.round((Date.now() - liveTimeout.armedAtMs) / 1000);
+      setLiveTimeout((prev) =>
+        prev
+          ? {
+              ...prev,
+              phase: nextPhase,
+              statusLabel: status
+                ? `${status}${data.workflowState ? ` · ${data.workflowState}` : ''} (checked ${elapsedSec}s after arming)`
+                : data.error || 'Batch not visible in the live table yet — wait until the 10s timer elapses and refresh.',
+              statusSource: data.dataSource === 'LIVE' ? 'LIVE_DYNAMODB' : 'LOCAL_FALLBACK',
+            }
+          : prev,
+      );
+      if (status === 'COMPOST_BIOGAS') {
+        setResult((prev) =>
+          prev && prev.batch.batchId === liveTimeout.batchId
+            ? {
+                ...prev,
+                batch: {
+                  ...prev.batch,
+                  status: 'COMPOST_BIOGAS',
+                  workflowState: 'TIMED_OUT_TO_COMPOST',
+                  remainingSafeMinutes: 0,
+                },
+              }
+            : prev,
+        );
+      }
+    } catch {
+      setLiveTimeout((prev) =>
+        prev ? { ...prev, phase: 'UNKNOWN', statusLabel: 'Could not read batch status right now.' } : prev,
+      );
+    }
   }
 
   async function simulateCountdownTimeout() {
@@ -952,7 +1072,53 @@ export default function HomePage() {
                       <Leaf className="h-3.5 w-3.5 text-[#14532d]" />
                       Simulate Unclaimed Timeout → Compost
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => void armLiveTimeoutDemo()}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#14532d] px-4 py-2 text-xs font-bold text-white hover:opacity-90"
+                    >
+                      <Timer className="h-3.5 w-3.5" />
+                      Arm 10-second AWS Timeout Demo
+                    </button>
                   </div>
+
+                  {liveTimeout && (
+                    <div className="rounded-xl border border-neutral-200 bg-[#f7f6f2] p-3.5 text-xs space-y-1.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-extrabold text-neutral-950">
+                          Live Timeout Walkthrough · {liveTimeout.batchId}
+                        </span>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white ${
+                            liveTimeout.phase === 'COMPOST_BIOGAS'
+                              ? 'bg-[#7f1d1d]'
+                              : liveTimeout.phase === 'CLAIMED'
+                                ? 'bg-[#14532d]'
+                                : liveTimeout.phase === 'ARMED' || liveTimeout.phase === 'OPEN'
+                                  ? 'bg-[#9a3412]'
+                                  : 'bg-neutral-600'
+                          }`}
+                        >
+                          {liveTimeout.phase.replace(/_/g, ' ')}
+                        </span>
+                      </div>
+                      <p className="text-neutral-700">{liveTimeout.statusLabel}</p>
+                      <div className="font-mono text-[11px] text-neutral-500">
+                        Source: {liveTimeout.statusSource}
+                        {liveTimeout.executionArn
+                          ? ` · SFN ${liveTimeout.executionArn.split(':').slice(-1)[0]}`
+                          : ''}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => void refreshLiveTimeoutStatus()}
+                        disabled={liveTimeout.phase === 'CHECKING'}
+                        className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-bold text-neutral-900 hover:bg-neutral-100 disabled:opacity-60"
+                      >
+                        {liveTimeout.phase === 'CHECKING' ? 'Checking...' : 'Refresh Batch Status from AWS'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -1044,11 +1210,33 @@ export default function HomePage() {
                             : 'No active Bacillus cereus growth at this temperature (outside 4°C–50°C growth band).'}
                         </div>
                         {result.awsReceipt && (
-                          <div className="pt-1 text-[11px] font-mono text-neutral-500">
-                            Execution Receipt: {result.awsReceipt.mode || 'LOCAL_FALLBACK'} ({result.awsReceipt.region || 'ap-southeast-1'}) ·{' '}
-                            {result.awsReceipt.latencyMs ?? 1}ms · Fact-check:{' '}
-                            {result.awsReceipt.factCheckPassed ? 'PASSED' : 'TEMPLATE_GUARD'}
-                            {result.awsReceipt.executionArn ? ` · SFN: ${result.awsReceipt.executionArn.split(':').pop()}` : ''}
+                          <div
+                            className={`mt-2 rounded-xl border p-3 text-[11px] space-y-1 ${
+                              result.awsReceipt.mode === 'LIVE_AWS'
+                                ? 'border-[#14532d]/30 bg-white text-[#14532d]'
+                                : 'border-neutral-200 bg-[#f7f6f2] text-neutral-600'
+                            }`}
+                          >
+                            <div className="text-xs font-extrabold tracking-wide">
+                              {result.awsReceipt.mode === 'LIVE_AWS'
+                                ? 'LIVE AWS EXECUTION RECEIPT'
+                                : 'LOCAL DETERMINISTIC REPLAY · AWS API NOT CONFIGURED'}
+                            </div>
+                            <div className="font-mono">
+                              Region {result.awsReceipt.region || 'ap-southeast-1'} · Latency{' '}
+                              {result.awsReceipt.latencyMs ?? 1} ms · Fact-check{' '}
+                              {result.awsReceipt.factCheckPassed ? 'PASSED' : 'TEMPLATE_GUARD'}
+                            </div>
+                            <div className="font-mono">
+                              Bedrock: {result.awsReceipt.bedrockSource || 'TEMPLATE_FALLBACK'} · Polly EN:{' '}
+                              {result.awsReceipt.pollyEnSource || 'BROWSER_SPEECH_FALLBACK'} · Polly HI:{' '}
+                              {result.awsReceipt.pollyHiSource || 'BROWSER_SPEECH_FALLBACK'}
+                            </div>
+                            {result.awsReceipt.executionArn && (
+                              <div className="font-mono break-all">
+                                Step Functions execution: {result.awsReceipt.executionArn}
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
@@ -1084,6 +1272,18 @@ export default function HomePage() {
                             </span>
                           ))}
                         </div>
+                        {policyReceipt && (
+                          <div className="rounded-xl border border-neutral-200 bg-[#f7f6f2] p-2.5 font-mono text-[11px] text-neutral-600">
+                            Cedar decision:{' '}
+                            <strong className="text-neutral-950">{policyReceipt.decision || 'DENY'}</strong>
+                            {' · '}Source: {policyReceipt.source || 'LOCAL_CEDAR_PARITY'}
+                            {policyReceipt.region ? ` (${policyReceipt.region})` : ''}
+                            {typeof policyReceipt.latencyMs === 'number' ? ` · ${policyReceipt.latencyMs} ms` : ''}
+                            {typeof policyReceipt.sfnTaskSuccessSent === 'boolean'
+                              ? ` · Step Functions SendTaskSuccess: ${policyReceipt.sfnTaskSuccessSent ? 'YES' : 'NO'}`
+                              : ''}
+                          </div>
+                        )}
                       </div>
                     )}
 

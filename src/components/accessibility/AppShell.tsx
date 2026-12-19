@@ -13,6 +13,7 @@ import {
   Mountain,
   PhoneCall,
   Recycle,
+  ShieldCheck,
   ShoppingBag,
   Users,
   Volume2,
@@ -23,15 +24,18 @@ import { useSeniorMode } from '@/hooks/useSeniorMode';
 import { useSpeechAlerts } from '@/hooks/useSpeechAlerts';
 
 const NAV_LINKS = [
-  { href: '/', label: 'Explore', icon: Mountain },
-  { href: '/personal', label: 'My Space', icon: Briefcase },
-  { href: '/concierge', label: 'Packing Guide', icon: Compass },
-  { href: '/catalog', label: 'Winter Gear', icon: ShoppingBag },
+  { href: '/', label: 'BhojGuard', icon: ShieldCheck },
   { href: '/circular', label: 'Wear & Pass-It-On', icon: Recycle },
   { href: '/fog-mode', label: 'Fog Safety', icon: AlertTriangle },
+  { href: '/concierge', label: 'Packing Guide', icon: Compass },
+  { href: '/catalog', label: 'Winter Gear', icon: ShoppingBag },
+  { href: '/personal', label: 'My Space', icon: Briefcase },
   { href: '/family', label: 'Family Groups', icon: Users },
   { href: '/auth', label: 'Sign In', icon: HeartHandshake },
 ];
+
+const PRIMARY_NAV_LINKS = NAV_LINKS.slice(0, 4);
+const SECONDARY_NAV_LINKS = NAV_LINKS.slice(4);
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -90,7 +94,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
 
           <nav className="hidden lg:flex items-center gap-1">
-            {NAV_LINKS.map((item) => {
+            {PRIMARY_NAV_LINKS.map((item) => {
               const active = pathname === item.href;
               return (
                 <Link
@@ -106,6 +110,31 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </Link>
               );
             })}
+            <details className="relative">
+              <summary className="cursor-pointer list-none rounded-full px-3.5 py-1.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100 hover:text-neutral-950 [&::-webkit-details-marker]:hidden">
+                More ▾
+              </summary>
+              <div className="absolute right-0 z-40 mt-2 w-48 rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-lg">
+                {SECONDARY_NAV_LINKS.map((item) => {
+                  const active = pathname === item.href;
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${
+                        active
+                          ? 'bg-neutral-950 text-white'
+                          : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            </details>
           </nav>
 
           <div className="flex flex-wrap items-center gap-2">

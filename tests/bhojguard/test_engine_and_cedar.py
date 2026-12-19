@@ -32,6 +32,7 @@ from services.bhojguard.explainer import (
 from services.bhojguard.lambda_handler import (
     claim_handler,
     evaluate_handler,
+    get_batch_handler,
     timeout_handler,
 )
 
@@ -524,3 +525,11 @@ def test_lambda_timeout_handler_routes_to_compost_biogas():
     assert out["status"] == "COMPOST_BIOGAS"
     assert out["verdict"] == "COMPOST_ONLY"
     assert out["remainingSafeMinutes"] == 0
+
+
+def test_lambda_get_batch_handler_local_fallback_without_aws():
+    resp = get_batch_handler({"pathParameters": {"batchId": "BATCH-LOCAL-1"}})
+    assert resp["statusCode"] == 200
+    body = json.loads(resp["body"])
+    assert body["batchId"] == "BATCH-LOCAL-1"
+    assert body["found"] is False

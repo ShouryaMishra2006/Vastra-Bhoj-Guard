@@ -49,26 +49,65 @@ const TimeoutSchema = z.object({
 const PostSchema = z.discriminatedUnion('action', [EvaluateSchema, ClaimOrPolicySchema, TimeoutSchema]);
 
 function getDeployedApiUrl(): string | null {
-  const url = process.env.BHOJGUARD_AWS_API_URL || process.env.BLOCKS_API_URL;
+  const url =
+    process.env.BHOJGUARD_AWS_API_URL ||
+    process.env.BHOJGUARD_API_URL ||
+    process.env.BLOCKS_API_URL;
   if (!url || url.includes('127.0.0.1') || url.includes('localhost')) return null;
   return url.replace(/\/$/, '');
 }
 
 export async function GET(req: NextRequest) {
+  const batchId = req.nextUrl.searchParams.get('batchId');
+  const deployedApi = getDeployedApiUrl();
+
+  // Live Step Functions / DynamoDB batch status (OPEN -> CLAIMED / COMPOST_BIOGAS)
+  if (batchId) {
+    if (deployedApi) {
+      try {
+        const upstream = await fetch(`${deployedApi}/bhojguard/batch/${encodeURIComponent(batchId)}`, {
+          cache: 'no-store',
+        });
+        const data = await upstream.json();
+        return NextResponse.json(
+          { dataSource: 'LIVE', ...data },
+          { status: upstream.status, headers: { 'Cache-Control': 'no-store' } },
+        );
+      } catch {
+        // Fall through to local repository status
+      }
+    }
+    const container = await getServerContainer();
+    const local = await container.bhojguardRepo.getBatch(batchId);
+    return NextResponse.json(
+      {
+        batchId,
+        found: Boolean(local),
+        dataSource: 'REPLAY',
+        batch: local,
+        awsReceipt: { mode: 'LOCAL_FALLBACK', source: 'LOCAL_REPOSITORY' },
+      },
+      { headers: { 'Cache-Control': 'no-store' } },
+    );
+  }
+
   const cityId = req.nextUrl.searchParams.get('cityId') || 'GORAKHPUR';
   const [weather, container] = await Promise.all([
     fetchLiveCityWeather(cityId),
     getServerContainer(),
   ]);
   const batches = await container.bhojguardRepo.listRecentBatches();
-  return NextResponse.json({
-    weather,
-    batches,
-    historicalArchive: winterHistoryJson.records,
-    archiveSource: winterHistoryJson.source,
-    awsConnected: Boolean(getDeployedApiUrl()),
-    dataSource: getDeployedApiUrl() ? 'LIVE' : 'REPLAY',
-  });
+  return NextResponse.json(
+    {
+      weather,
+      batches,
+      historicalArchive: winterHistoryJson.records,
+      archiveSource: winterHistoryJson.source,
+      awsConnected: Boolean(deployedApi),
+      dataSource: deployedApi ? 'LIVE' : 'REPLAY',
+    },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
 }
 
 export async function POST(req: NextRequest) {

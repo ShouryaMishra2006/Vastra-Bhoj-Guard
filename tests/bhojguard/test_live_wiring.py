@@ -250,6 +250,52 @@ def test_claim_handler_blocks_expired_batch_before_dynamodb(live_env, monkeypatc
     assert "forbid-donate-expired-batch" in data["cedar"]["determining_policies"]
 
 
+def test_get_batch_handler_reads_status_from_dynamodb(live_env, monkeypatch):
+    gets: list[dict[str, Any]] = []
+
+    class FakeDynamo:
+        def get_item(self, **kwargs: Any) -> dict[str, Any]:
+            gets.append(kwargs)
+            if kwargs["Key"]["PK"]["S"] == "BATCH#MISSING":
+                return {}
+            return {
+                "Item": {
+                    "PK": {"S": "BATCH#BATCH-LIVE-01"},
+                    "SK": {"S": "META"},
+                    "status": {"S": "COMPOST_BIOGAS"},
+                    "verdict": {"S": "COMPOST_ONLY"},
+                    "remainingSafeMinutes": {"N": "0"},
+                    "workflowState": {"S": "TIMED_OUT_TO_COMPOST"},
+                    "updatedAtMs": {"N": "1766000000000"},
+                    "taskToken": {"S": "tok-should-not-leak"},
+                }
+            }
+
+    _install_fake_boto3(monkeypatch, {"dynamodb": FakeDynamo()})
+    resp = lambda_handler.get_batch_handler({"pathParameters": {"batchId": "BATCH-LIVE-01"}})
+    assert resp["statusCode"] == 200
+    data = json.loads(resp["body"])
+    assert data["found"] is True
+    assert data["status"] == "COMPOST_BIOGAS"
+    assert data["verdict"] == "COMPOST_ONLY"
+    assert data["remainingSafeMinutes"] == 0
+    assert data["hasTaskToken"] is True
+    assert "taskToken" not in json.dumps({k: v for k, v in data.items() if k != "hasTaskToken"})
+    assert gets[0]["ConsistentRead"] is True
+
+
+def test_get_batch_handler_returns_404_for_unknown_batch(live_env, monkeypatch):
+    class FakeDynamo:
+        def get_item(self, **kwargs: Any) -> dict[str, Any]:
+            return {}
+
+    _install_fake_boto3(monkeypatch, {"dynamodb": FakeDynamo()})
+    resp = lambda_handler.get_batch_handler({"pathParameters": {"batchId": "NO-SUCH-BATCH"}})
+    assert resp["statusCode"] == 404
+    data = json.loads(resp["body"])
+    assert data["found"] is False
+
+
 def test_timeout_handler_conditional_atomic_compost_update(live_env, monkeypatch):
     updates: list[dict[str, Any]] = []
 
