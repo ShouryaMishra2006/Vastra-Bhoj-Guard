@@ -17,7 +17,7 @@ Built with **Next.js 15 (App Router) + TypeScript + Python 3.12 + AWS CDK (Singl
      - **FDA Food Code §3-501.15 Shallow-Pan Cooling Penalty**: `0 min` for shallow trays (`<= 5 cm`), `+15 min` for medium dishes (`5–10 cm`), and `+30 min` for deep vessels (`> 10 cm` degchi/handi) when in the Danger Zone.
      - **Ratkowsky (1982) / USDA ComBase (*Bacillus cereus*) Predictive Microbiology**: reports continuous growth rate ($\mu$), doubling time, and estimated bacterial generations alongside the hard regulatory verdict.
    - Enforces the heat-stable *Bacillus cereus* toxin guard for cooked rice (never allows reheating once past safe limits).
-   - **4 Cedar authorization guardrails** (`policies/bhojguard.cedar`, deployed to **Amazon Verified Permissions**):
+   - **4 Cedar authorization guardrails** (`policies/bhojguard.cedar`, deployed to **Amazon Verified Permissions** by default; set `ENABLE_AVP=false` in accounts where Verified Permissions is not yet subscribed to enforce the identical policies through the in-Lambda Cedar parity evaluator):
      1. `forbid-donate-expired-batch`
      2. `forbid-reheat-risky-rice`
      3. `forbid-borderline-to-vulnerable-shelter` (protects elder homes and orphanages)
@@ -26,7 +26,7 @@ Built with **Next.js 15 (App Router) + TypeScript + Python 3.12 + AWS CDK (Singl
    - **DynamoDB Conditional Claims** (`attribute_not_exists(claimedByOrgId) AND #status = :open`) so two NGOs can never claim the same batch.
    - **Live AWS execution loop (single stack `VastraBhojGuardStack`)**:
      - `BhojGuardEvaluateFn` persists the batch in `FoodBatchesTable` and starts **AWS Step Functions `waitForTaskToken`** (dynamic `$.remainingSafeSeconds` timeout, or a 5–60s `demoTimeoutSeconds` demo timeout) and returns an **Execution Receipt** (`executionArn`, region, measured latency, Bedrock/Polly sources).
-     - `BhojGuardTokenRecorderFn` consumes the claim queue (SQS), persists `taskToken` onto the batch row, and lets `BhojGuardClaimFn` enforce **Amazon Verified Permissions** Cedar policies, run the **DynamoDB conditional claim** (`attribute_not_exists(claimedByOrgId) AND #status = :open`), and call `SendTaskSuccess`.
+     - `BhojGuardTokenRecorderFn` consumes the claim queue (SQS), persists `taskToken` onto the batch row, and lets `BhojGuardClaimFn` enforce **Amazon Verified Permissions** (or the identical in-Lambda Cedar parity evaluator when `ENABLE_AVP=false`) Cedar policies, run the **DynamoDB conditional claim** (`attribute_not_exists(claimedByOrgId) AND #status = :open`), and call `SendTaskSuccess`.
      - When the countdown expires unclaimed, Step Functions `Catch(States.Timeout)` invokes `BhojGuardTimeoutFn`, which atomically routes the batch to `COMPOST_BIOGAS` (`attribute_not_exists(claimedByOrgId)` guard) and updates `GSI1_PK`/`GSI1_SK`.
      - `GET /bhojguard/batch/{batchId}` (proxied by `/api/bhojguard?batchId=...`) returns live `OPEN` / `CLAIMED` / `COMPOST_BIOGAS` status for the UI receipt strip.
    - **Amazon Bedrock (`amazon.nova-lite-v1:0` Converse API) EN/HI Explainer + Deterministic Numeric Fact-Checker + SHA-256 S3-Cached Amazon Polly Audio** (`Aditi` / `Kajal` voices, 15-minute presigned URLs under `polly-cache/`), falling back immediately to verified EN/HI templates + browser SpeechSynthesis on any number mismatch, throttling, or offline execution.
@@ -57,9 +57,24 @@ Every card in the UI displays an explicit **`LIVE`** or **`REPLAY`** badge.
 | Highway corridor visibility (`NH-27`, `Yamuna Expressway`) | Keyless Open-Meteo live visibility + temperature | Labeled `< 50m` winter fog fixture |
 | Food batches, catalog, reviews, search, CBR cases, graph edges | AWS DynamoDB (`FOGSHIELD_USE_AWS=true`) | In-memory DynamoDB-compatible store seeded on startup |
 | BhojGuard evaluation, claims & timeout | Live HTTP API -> Python Lambda + Step Functions `waitForTaskToken` + DynamoDB conditional claims + `GET /bhojguard/batch/{batchId}` | Exact deterministic local TS engine + local OCC repository; UI labels **LIVE AWS EXECUTION RECEIPT** vs **LOCAL DETERMINISTIC REPLAY** |
-| Cedar food-safety guardrails | Amazon Verified Permissions (`VERIFIED_PERMISSIONS_POLICY_STORE_ID`) | Exact deterministic local Cedar evaluator (`services/bhojguard/cedar_eval.py`) |
-| EN/HI plain-language summaries & audio | Amazon Bedrock Converse + numeric fact-checker + SHA-256 S3-cached Amazon Polly presigned MP3 | Verified EN/HI templates + browser SpeechSynthesis |
+| Cedar food-safety guardrails | Amazon Verified Permissions (`VERIFIED_PERMISSIONS_POLICY_STORE_ID`); with `ENABLE_AVP=false`, the exact in-Lambda Cedar parity evaluator (`LOCAL_CEDAR_ENGINE`) | Exact deterministic local Cedar evaluator (`services/bhojguard/cedar_eval.py`) |
+| EN/HI plain-language summaries & audio | Amazon Bedrock Converse (with deterministic numeric fact-checker; falls back to verified templates if the AWS account is pending Bedrock access) + SHA-256 S3-cached Amazon Polly presigned MP3 | Verified EN/HI templates + browser SpeechSynthesis |
 | Proof photo uploads | Strictly private S3 bucket via presigned PUT/GET URLs | Local mock upload route (`/api/circular/mock-s3-upload`) |
+
+---
+
+## Live Deployment Verified (`ap-southeast-1`)
+
+- **Frontend (AWS Amplify Hosting, `WEB_COMPUTE`):** https://main.d1w44cj1zrq153.amplifyapp.com
+- **BhojGuard HTTP API (API Gateway HTTP API -> Python 3.12 Lambdas):** https://7a0w02uxs3.execute-api.ap-southeast-1.amazonaws.com
+- **Single CDK stack:** `VastraBhojGuardStack` (`ap-southeast-1`, account `029465353899`); endpoint record in `data/deployed_live_endpoints.json`.
+- **Measured live smoke receipts (2026-12-19):**
+  - `POST /bhojguard/evaluate` (also proxied through `https://main.d1w44cj1zrq153.amplifyapp.com/api/bhojguard`): returned a `LIVE_AWS` Execution Receipt in **2.10 s** warm direct (Lambda **856 ms**) / **3.78 s** Lambda receipt through Amplify, with live Step Functions ARN, region and Bedrock/Polly sources.
+  - **5-second Step Functions `waitForTaskToken` timeout:** execution `AMPLIFY-LIVE-TIMEOUT-3-3543d937` transitioned `TaskTimedOut` -> `SUCCEEDED` in **8.22 s**; `GET /bhojguard/batch/{batchId}` returned `COMPOST_BIOGAS` / `TIMED_OUT_TO_COMPOST` with `remainingSafeMinutes: 0` from DynamoDB (`LIVE_DYNAMODB`).
+  - **DynamoDB conditional claim:** first claim returned `200 CLAIMED` with Cedar `ALLOW` (`permit-safe-food-actions`); second claim by a different NGO returned **`409`** (`DynamoDB ConditionalCheckFailedException`) — double-claim is impossible.
+  - **Cedar deny guardrail:** expired-batch `donate` returned **`403`** with `forbid-donate-expired-batch` — expired batches can only be composted/bio-gasified.
+  - **Amazon Polly + S3 cache:** live EN (`Kajal`) and HI (`Aditi`) audio synthesized, SHA-256 cached under `polly-cache/` in the strictly private proof bucket (block public access all enabled, TLS-only bucket policy), served through 15-minute presigned URLs (`cacheHit: true` on repeat evaluations).
+- **Free-tier deployment notes:** This new AWS account is on the **Free Tier** plan. **Amazon Verified Permissions** returned `AccessDeniedException` ("needs a subscription for the service") and **Amazon Bedrock Converse** returned `ValidationException` because account verification is still pending. The deployed stack therefore uses `ENABLE_AVP=false`, enforcing the identical 4 Cedar policies through the in-Lambda parity evaluator (`LOCAL_CEDAR_ENGINE`), and Bedrock falls back deterministically to verified EN/HI templates (`TEMPLATE_FALLBACK`, `fact_check_passed: true`). In an account with AVP + Bedrock access, the default `ENABLE_AVP=true` deploys the Verified Permissions policy store/policies, and the already-granted Nova Lite Converse path activates without code changes.
 
 ---
 
@@ -114,6 +129,8 @@ npm run cdk:synth
 npm run build:next
 npm run dev
 ```
+
+> **Free-tier account note:** Deploy with `$env:ENABLE_AVP='false'` (or `ENABLE_AVP=false npx cdk deploy ...`) when Amazon Verified Permissions is not subscribed; the stack then uses the identical in-Lambda Cedar parity evaluator. The Next.js `/api/bhojguard` route proxies to `BHOJGUARD_AWS_API_URL` when set, and in production falls back to the committed endpoint record in `data/deployed_live_endpoints.json` (needed because Amplify Hosting's SSR runtime did not expose the custom app environment variable).
 
 ---
 
