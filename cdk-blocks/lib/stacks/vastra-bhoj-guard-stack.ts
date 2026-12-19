@@ -82,7 +82,7 @@ export class VastraBhojGuardStack extends cdk.Stack {
     });
     this.queues = new QueueBlock(this, 'Queues');
 
-    const bedrockModelId = props.bedrockModelId ?? 'anthropic.claude-3-5-sonnet-20241022-v2:0';
+    const bedrockModelId = props.bedrockModelId ?? 'amazon.nova-lite-v1:0';
 
     // 2. Amazon Verified Permissions Policy Store + 4 BhojGuard Cedar Forbid Policies
     this.policyStore = new verifiedpermissions.CfnPolicyStore(this, 'BhojGuardPolicyStore', {
@@ -115,6 +115,7 @@ export class VastraBhojGuardStack extends cdk.Stack {
     const bhojguardEnv: Record<string, string> = {
       FOGSHIELD_USE_AWS: 'true',
       TABLE_FOOD_BATCHES: this.db.foodBatchesTable.tableName,
+      PROOF_PHOTOS_BUCKET: this.storage.proofPhotosBucket.bucketName,
       BEDROCK_MODEL_ID: bedrockModelId,
       VERIFIED_PERMISSIONS_POLICY_STORE_ID: this.policyStore.attrPolicyStoreId,
       BHOJGUARD_CLAIM_QUEUE_URL: this.queues.bhojguardClaimQueue.queue.queueUrl,
@@ -173,6 +174,11 @@ export class VastraBhojGuardStack extends cdk.Stack {
     });
     grantScopedTableAccess(this.db.foodBatchesTable, bhojguardEvaluateFn, ['dynamodb:PutItem', 'dynamodb:GetItem']);
     grantScopedBedrockInvoke(bhojguardEvaluateFn, this.region, [bedrockModelId]);
+    grantScopedBucketPrefixAccess(this.storage.proofPhotosBucket, bhojguardEvaluateFn, 'polly-cache/', [
+      's3:PutObject',
+      's3:GetObject',
+      's3:HeadObject',
+    ]);
     bhojguardEvaluateFn.addToRolePolicy(
       new iam.PolicyStatement({
         effect: iam.Effect.ALLOW,
@@ -181,6 +187,20 @@ export class VastraBhojGuardStack extends cdk.Stack {
       }),
     );
     this.bhojGuardStateMachine.grantStartExecution(bhojguardEvaluateFn);
+
+    // SQS consumer that persists Step Functions waitForTaskToken onto FoodBatchesTable
+    const bhojguardTokenRecorderFn = new lambda.Function(this, 'BhojGuardTokenRecorderFn', {
+      runtime: lambda.Runtime.PYTHON_3_12,
+      handler: 'bhojguard.lambda_handler.token_recorder_handler',
+      code: pythonCode,
+      timeout: cdk.Duration.seconds(15),
+      memorySize: 256,
+      environment: bhojguardEnv,
+    });
+    bhojguardTokenRecorderFn.addEventSource(
+      new lambdaEvents.SqsEventSource(this.queues.bhojguardClaimQueue.queue, { batchSize: 5 }),
+    );
+    grantScopedTableAccess(this.db.foodBatchesTable, bhojguardTokenRecorderFn, ['dynamodb:UpdateItem']);
 
     const bhojguardClaimFn = new lambda.Function(this, 'BhojGuardClaimFn', {
       runtime: lambda.Runtime.PYTHON_3_12,

@@ -21,7 +21,7 @@ new VastraBhojGuardStack(app, 'VastraBhojGuardStack', {
   logoutUrls: ['http://localhost:3000/auth'],
   googleClientId: process.env.GOOGLE_CLIENT_ID,
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,
-  bedrockModelId: process.env.BEDROCK_MODEL_ID || 'anthropic.claude-3-5-sonnet-20241022-v2:0',
+  bedrockModelId: process.env.BEDROCK_MODEL_ID || 'amazon.nova-lite-v1:0',
 });
 
 app.synth();

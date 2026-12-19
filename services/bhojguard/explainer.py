@@ -1,14 +1,16 @@
 """
-BhojGuard EN/HI Explainer + Deterministic Numeric Fact-Checker + Amazon Polly Audio.
+BhojGuard EN/HI Explainer + Deterministic Numeric Fact-Checker + SHA-256 Cached Amazon Polly Audio.
 
-Calls Amazon Bedrock when enabled, verifies every number in the generated text
-against the Python Danger Zone engine output, and falls back instantly to
-verified EN/HI templates on any number mismatch or Bedrock throttling.
+Calls Amazon Bedrock (supporting both Nova Converse API and Claude InvokeModel),
+verifies every number in the generated text against the Python Danger Zone engine output,
+and falls back instantly to verified EN/HI templates on any number mismatch or throttling.
+Synthesized Polly MP3 clips are cached in the private S3 bucket by SHA-256 text hash
+and served via short-lived presigned URLs so repeated audio plays cost ₹0.
 """
 
 from __future__ import annotations
 
-import base64
+import hashlib
 import json
 import os
 import re
@@ -39,29 +41,31 @@ class ExplanationResult:
 
 
 def _allowed_numbers(assessment: FoodAssessmentResult) -> set[float]:
-    """Numbers that are factually grounded in the Python engine output or FSSAI rules."""
-    nums = {
+    """Numbers that are factually grounded in the Python engine output or regulatory rules."""
+    return {
+        2.0,
         4.0,
+        32.0,
         60.0,
         75.0,
-        2.0,
+        90.0,
         float(assessment.hours_unrefrigerated),
         float(assessment.pickup_eta_minutes),
         float(assessment.ambient_temp_c),
         float(assessment.remaining_safe_minutes),
         float(assessment.effective_exposure_minutes),
         float(assessment.max_safe_minutes),
+        float(assessment.depth_penalty_minutes),
         round(assessment.ambient_temp_c),
         round(assessment.hours_unrefrigerated),
     }
-    return nums
 
 
 def verify_numeric_fidelity(text: str, assessment: FoodAssessmentResult) -> tuple[bool, list[float]]:
     """
     Deterministic numeric fact-checker.
     Every number appearing in the generated explanation must match a grounded
-    value from the Python food-safety assessment (or FSSAI 4°C/60°C/75°C constants).
+    value from the Python food-safety assessment (or published FSSAI/FDA/USDA constants).
     """
     allowed = _allowed_numbers(assessment)
     unexpected: list[float] = []
@@ -90,11 +94,11 @@ def build_template_explanation(assessment: FoodAssessmentResult) -> tuple[str, s
         )
     elif assessment.verdict == "REHEAT_ONLY":
         en = (
-            f"{en_food} left out for {hrs} hours at {temp}°C has only {rem} safe minutes left after {eta}-minute transit. "
-            f"Do not donate to shelters; bring to a rolling 75°C reheat immediately or divert to compost."
+            f"{en_food} left out for {hrs} hours at {temp}°C is past the 2-hour donation window with {rem} safe minutes left "
+            f"before the 4-hour discard cap. Do not donate to shelters; bring to a rolling 75°C reheat immediately or divert to compost."
         )
         hi = (
-            f"{hi_food} ({hrs} घंटे, {temp}°C) में {eta} मिनट की यात्रा के बाद केवल {rem} सुरक्षित मिनट बचे हैं। "
+            f"{hi_food} ({hrs} घंटे, {temp}°C) 2 घंटे की दान सीमा पार कर चुका है और 4 घंटे की अंतिम सीमा से पहले केवल {rem} सुरक्षित मिनट बचे हैं। "
             f"इसे आश्रय गृह में दान न करें; तुरंत 75°C तक अच्छी तरह गर्म करें या कम्पोस्ट में भेजें।"
         )
     else:
@@ -125,7 +129,7 @@ def explain_assessment(
     bedrock_override_text: dict[str, str] | None = None,
 ) -> ExplanationResult:
     """
-    Generate EN/HI plain-language summaries via Amazon Bedrock, validated by
+    Generate EN/HI plain-language summaries via Amazon Bedrock Converse API, validated by
     the deterministic numeric fact-checker. Falls back to verified templates on
     mismatch, throttling, or offline execution.
     """
@@ -138,29 +142,31 @@ def explain_assessment(
 
             client = boto3.client("bedrock-runtime", region_name=os.getenv("AWS_REGION", "ap-southeast-1"))
             prompt = (
-                "Return ONLY valid JSON with keys 'english' and 'hindi'. "
-                "Write warm, plain-language 2-sentence food safety guidance for a wedding caterer using ONLY these exact facts: "
-                + json.dumps(assessment.to_dict())
+                "Return ONLY valid JSON with keys 'english' and 'hindi' (no markdown fences). "
+                "Write warm, plain-language 2-sentence food safety guidance for a wedding caterer using ONLY these exact numbers and facts: "
+                + json.dumps(
+                    {
+                        "food_class": assessment.food_class,
+                        "hours_unrefrigerated": assessment.hours_unrefrigerated,
+                        "ambient_temp_c": assessment.ambient_temp_c,
+                        "pickup_eta_minutes": assessment.pickup_eta_minutes,
+                        "remaining_safe_minutes": assessment.remaining_safe_minutes,
+                        "verdict": assessment.verdict,
+                        "bacillus_cereus_toxin_risk": assessment.bacillus_cereus_toxin_risk,
+                    }
+                )
             )
-            body = json.dumps(
-                {
-                    "anthropic_version": "bedrock-2023-05-31",
-                    "max_tokens": 350,
-                    "temperature": 0.1,
-                    "messages": [{"role": "user", "content": prompt}],
-                }
-            )
-            resp = client.invoke_model(
+            resp = client.converse(
                 modelId=os.getenv("BEDROCK_MODEL_ID"),
-                contentType="application/json",
-                accept="application/json",
-                body=body,
+                messages=[{"role": "user", "content": [{"text": prompt}]}],
+                inferenceConfig={"maxTokens": 320, "temperature": 0.1},
             )
-            payload = json.loads(resp["body"].read().decode("utf-8"))
-            raw_text = payload.get("content", [{}])[0].get("text", "{}")
-            parsed = json.loads(raw_text)
-            if isinstance(parsed, dict) and "english" in parsed and "hindi" in parsed:
-                candidate = {"english": str(parsed["english"]), "hindi": str(parsed["hindi"])}
+            raw_text = resp["output"]["message"]["content"][0]["text"]
+            m = re.search(r"\{[\s\S]*\}", raw_text)
+            if m:
+                parsed = json.loads(m.group(0))
+                if isinstance(parsed, dict) and "english" in parsed and "hindi" in parsed:
+                    candidate = {"english": str(parsed["english"]), "hindi": str(parsed["hindi"])}
         except Exception:
             candidate = None
 
@@ -173,7 +179,7 @@ def explain_assessment(
                 hindi=candidate["hindi"],
                 source="LIVE_BEDROCK_VERIFIED",
                 fact_check_passed=True,
-                fact_check_note="All numbers verified against Python Danger Zone engine.",
+                fact_check_note="All numbers verified against Python regulatory engine.",
             )
         return ExplanationResult(
             english=fallback_en,
@@ -194,37 +200,63 @@ def explain_assessment(
 
 def synthesize_polly_audio(text: str, language: str = "en") -> dict[str, Any]:
     """
-    Synthesize spoken audio via Amazon Polly (Kajal / Aditi Indian voices).
-    Returns base64 MP3 when AWS Polly is active, or a browser SpeechSynthesis
-    fallback descriptor when offline.
+    Synthesize spoken audio via Amazon Polly (Kajal / Aditi Indian voices) and
+    cache the MP3 in the private S3 bucket by SHA-256 content hash, returning a
+    presigned GET URL. Falls back to browser SpeechSynthesis when offline.
     """
-    voice_id = "Aditi" if language.lower().startswith("hi") else "Kajal"
-    engine = "standard" if voice_id == "Aditi" else "neural"
+    is_hi = language.lower().startswith("hi")
+    voice_id = "Aditi" if is_hi else "Kajal"
+    engine = "standard" if is_hi else "neural"
+    digest = hashlib.sha256(f"{voice_id}:{text}".encode("utf-8")).hexdigest()[:24]
+    s3_key = f"polly-cache/{voice_id.lower()}-{digest}.mp3"
 
     if os.getenv("FOGSHIELD_USE_AWS") == "true":
         try:
             import boto3  # type: ignore
 
-            polly = boto3.client("polly", region_name=os.getenv("AWS_REGION", "ap-southeast-1"))
-            resp = polly.synthesize_speech(
-                Text=text,
-                OutputFormat="mp3",
-                VoiceId=voice_id,
-                Engine=engine,
-            )
-            audio_bytes = resp["AudioStream"].read()
-            return {
-                "source": "LIVE_POLLY",
-                "voiceId": voice_id,
-                "contentType": "audio/mpeg",
-                "audioBase64": base64.b64encode(audio_bytes).decode("ascii"),
-            }
+            region = os.getenv("AWS_REGION", "ap-southeast-1")
+            bucket = os.getenv("PROOF_PHOTOS_BUCKET")
+            if bucket:
+                s3 = boto3.client("s3", region_name=region)
+                cached = False
+                try:
+                    s3.head_object(Bucket=bucket, Key=s3_key)
+                    cached = True
+                except Exception:
+                    polly = boto3.client("polly", region_name=region)
+                    resp = polly.synthesize_speech(
+                        Text=text,
+                        OutputFormat="mp3",
+                        VoiceId=voice_id,
+                        Engine=engine,
+                    )
+                    audio_bytes = resp["AudioStream"].read()
+                    s3.put_object(
+                        Bucket=bucket,
+                        Key=s3_key,
+                        Body=audio_bytes,
+                        ContentType="audio/mpeg",
+                    )
+
+                presigned_url = s3.generate_presigned_url(
+                    "get_object",
+                    Params={"Bucket": bucket, "Key": s3_key},
+                    ExpiresIn=900,
+                )
+                return {
+                    "source": "LIVE_POLLY_S3_CACHE" if cached else "LIVE_POLLY",
+                    "voiceId": voice_id,
+                    "languageCode": "hi-IN" if is_hi else "en-IN",
+                    "cacheHit": cached,
+                    "audioUrl": presigned_url,
+                }
         except Exception:
             pass
 
     return {
         "source": "BROWSER_SPEECH_FALLBACK",
         "voiceId": voice_id,
-        "languageCode": "hi-IN" if language.lower().startswith("hi") else "en-IN",
+        "languageCode": "hi-IN" if is_hi else "en-IN",
+        "cacheHit": False,
         "text": text,
     }

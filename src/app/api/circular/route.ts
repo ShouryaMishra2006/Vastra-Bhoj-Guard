@@ -7,6 +7,7 @@ import {
   evaluateCbrValuation,
   validateTradeInUpgrade,
 } from '@/server/engines/cbr-degradation';
+import { inspectGarmentPhoto } from '@/server/engines/vision-inspection';
 import { createProofPhotoUploadUrl } from '@/server/repositories/aws-clients';
 import { getServerContainer } from '@/server/runtime';
 
@@ -15,6 +16,21 @@ const CircularActionSchema = z.discriminatedUnion('action', [
     action: z.literal('PRESIGN_PROOF'),
     filename: z.string().min(3),
     contentType: z.string().default('image/jpeg'),
+  }),
+  z.object({
+    action: z.literal('INSPECT_PHOTO'),
+    filename: z.string().optional(),
+    imageBase64: z.string().optional(),
+    mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']).optional(),
+    checklist: z
+      .object({
+        garmentVerified: z.boolean().optional(),
+        seamOrFabricTear: z.boolean().optional(),
+        stainOrDiscoloration: z.boolean().optional(),
+        pillingOrLoftFlattening: z.boolean().optional(),
+        zipperOrClosureDamage: z.boolean().optional(),
+      })
+      .optional(),
   }),
   z.object({
     action: z.literal('EVALUATE_CBR'),
@@ -103,6 +119,16 @@ export async function POST(req: Request) {
         contentType: parsed.contentType,
       });
       return NextResponse.json({ ok: true, ...presigned });
+    }
+
+    if (parsed.action === 'INSPECT_PHOTO') {
+      const inspection = await inspectGarmentPhoto({
+        imageBase64: parsed.imageBase64,
+        mediaType: parsed.mediaType,
+        fileName: parsed.filename,
+        fallbackChecklist: parsed.checklist,
+      });
+      return NextResponse.json({ ok: true, inspection });
     }
 
     if (parsed.action === 'EVALUATE_CBR') {

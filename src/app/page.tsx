@@ -21,6 +21,7 @@ import {
   Volume2,
   XCircle,
 } from 'lucide-react';
+import winterHistoryJson from '../../data/north_india_winter_history.json';
 import { useSpeechAlerts } from '@/hooks/useSpeechAlerts';
 
 type ScenarioId = 'paneer' | 'rice' | 'circular';
@@ -69,6 +70,20 @@ interface BhojGuardResponse {
     english: string;
     hindi: string;
     factCheckNote: string;
+  };
+  audio?: {
+    en?: { audioUrl?: string; source?: string; voiceId?: string };
+    hi?: { audioUrl?: string; source?: string; voiceId?: string };
+  } | null;
+  awsReceipt?: {
+    mode?: string;
+    region?: string;
+    executionArn?: string | null;
+    bedrockSource?: string;
+    factCheckPassed?: boolean;
+    pollyEnSource?: string;
+    pollyHiSource?: string;
+    latencyMs?: number;
   };
   weather: {
     cityName: string;
@@ -232,10 +247,40 @@ export default function HomePage() {
   const [hoursOut, setHoursOut] = useState<number>(1.5);
   const [pickupEta, setPickupEta] = useState<number>(30);
   const [recipientType, setRecipientType] = useState<'COMMUNITY_KITCHEN' | 'ELDER_HOME' | 'ORPHANAGE'>('COMMUNITY_KITCHEN');
+  const [activeArchiveId, setActiveArchiveId] = useState<string | null>(null);
+  const [archiveOverrideTempC, setArchiveOverrideTempC] = useState<number | null>(null);
   const [result, setResult] = useState<BhojGuardResponse | null>(null);
   const [policyCheck, setPolicyCheck] = useState<PolicyCheckResult | null>(null);
   const [timeoutMsg, setTimeoutMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const historicalRecords = winterHistoryJson.records;
+
+  function playSummaryAudio(lang: 'en' | 'hi') {
+    if (!result) return;
+    const pollyTrack = lang === 'hi' ? result.audio?.hi : result.audio?.en;
+    if (pollyTrack?.audioUrl) {
+      const el = new Audio(pollyTrack.audioUrl);
+      void el.play().catch(() => {
+        speakAlert(lang === 'hi' ? result.explanation.hindi : result.explanation.english, true);
+      });
+      return;
+    }
+    speakAlert(lang === 'hi' ? result.explanation.hindi : result.explanation.english, true);
+  }
+
+  function applyHistoricalNight(rec: (typeof historicalRecords)[number]) {
+    setActiveScenario(rec.recommendedFood === 'COOKED_RICE' ? 'rice' : 'paneer');
+    setActiveArchiveId(rec.id);
+    setArchiveOverrideTempC(rec.ambientTempC);
+    setFoodClass(rec.recommendedFood as FoodClassId);
+    setContainerDepth(rec.recommendedDepth as DepthId);
+    setHoursOut(rec.recommendedHours);
+    setPickupEta(30);
+    if (rec.cityId === 'GORAKHPUR' || rec.cityId === 'NEW_DELHI' || rec.cityId === 'MANALI') {
+      setCityId(rec.cityId);
+    }
+  }
 
   // Scenario 3 state (Circular + Weather + Fog Pickup)
   const [circularSnap, setCircularSnap] = useState<CircularWeatherSnapshot | null>(null);
@@ -286,6 +331,7 @@ export default function HomePage() {
       eta: number;
       city: 'GORAKHPUR' | 'NEW_DELHI' | 'MANALI';
       batchId: string;
+      overrideTempC?: number | null;
     }) => {
       setLoading(true);
       setPolicyCheck(null);
@@ -302,6 +348,7 @@ export default function HomePage() {
             containerDepth: opts.depth,
             hoursUnrefrigerated: opts.hours,
             pickupEtaMinutes: opts.eta,
+            ambientTempC: opts.overrideTempC ?? undefined,
             servingsCount: opts.fc === 'DAIRY_PANEER' ? 95 : 120,
           }),
         });
@@ -323,9 +370,10 @@ export default function HomePage() {
         eta: pickupEta,
         city: cityId,
         batchId: foodClass === 'COOKED_RICE' ? 'BATCH-SHAADI-RICE-02' : 'BATCH-SHAADI-PANEER-01',
+        overrideTempC: archiveOverrideTempC,
       });
     }
-  }, [activeScenario, foodClass, containerDepth, hoursOut, pickupEta, cityId, runBhojGuard]);
+  }, [activeScenario, foodClass, containerDepth, hoursOut, pickupEta, cityId, archiveOverrideTempC, runBhojGuard]);
 
   useEffect(() => {
     if (activeScenario !== 'circular') return;
@@ -434,6 +482,8 @@ export default function HomePage() {
 
   function selectScenario(id: ScenarioId) {
     setActiveScenario(id);
+    setActiveArchiveId(null);
+    setArchiveOverrideTempC(null);
     setPolicyCheck(null);
     setTimeoutMsg(null);
     if (id === 'paneer') {
@@ -703,12 +753,57 @@ export default function HomePage() {
               </div>
               {result && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <SourceBadge source={result.weather.dataSource} label="Weather" />
+                  <SourceBadge
+                    source={activeArchiveId ? 'REPLAY' : result.weather.dataSource}
+                    label={activeArchiveId ? 'Historical Archive' : 'Live Weather'}
+                  />
                   <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-bold text-neutral-900">
-                    {result.weather.cityName}: {result.assessment.ambientTempC}°C
+                    {activeArchiveId
+                      ? `${historicalRecords.find((r) => r.id === activeArchiveId)?.cityName} (${historicalRecords.find((r) => r.id === activeArchiveId)?.date}): ${result.assessment.ambientTempC}°C`
+                      : `${result.weather.cityName}: ${result.assessment.ambientTempC}°C`}
                   </span>
                 </div>
               )}
+            </div>
+
+            {/* 5 Real Open-Meteo Historical North-India Wedding Night Presets */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="font-bold uppercase tracking-wider text-neutral-500">
+                  Replay 5 Real Archived North-India Festive Nights (Open-Meteo ERA5 Archive)
+                </span>
+                {activeArchiveId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveArchiveId(null);
+                      setArchiveOverrideTempC(null);
+                    }}
+                    className="font-bold text-neutral-900 underline"
+                  >
+                    Return to Live Weather
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {historicalRecords.map((rec) => {
+                  const selected = activeArchiveId === rec.id;
+                  return (
+                    <button
+                      key={rec.id}
+                      type="button"
+                      onClick={() => applyHistoricalNight(rec)}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
+                        selected
+                          ? 'border-neutral-950 bg-neutral-950 text-white'
+                          : 'border-neutral-300 bg-[#f7f6f2] text-neutral-800 hover:border-neutral-500 hover:bg-white'
+                      }`}
+                    >
+                      {rec.cityName} · {rec.date} ({rec.ambientTempC}°C)
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="grid gap-6 lg:grid-cols-2">
@@ -918,21 +1013,21 @@ export default function HomePage() {
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         <button
                           type="button"
-                          onClick={() => speakAlert(result.explanation.english, true)}
+                          onClick={() => playSummaryAudio('en')}
                           className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-bold text-neutral-900 hover:bg-neutral-100"
                         >
                           <Volume2 className="h-3.5 w-3.5" /> Listen (English)
                         </button>
                         <button
                           type="button"
-                          onClick={() => speakAlert(result.explanation.hindi, true)}
+                          onClick={() => playSummaryAudio('hi')}
                           className="font-hindi inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-bold text-neutral-900 hover:bg-neutral-100"
                         >
                           <Volume2 className="h-3.5 w-3.5" /> सुनें (हिंदी)
                         </button>
                       </div>
 
-                      {/* Regulatory Standard + Ratkowsky / ComBase Microbiology Readout */}
+                      {/* Regulatory Standard + Ratkowsky / ComBase Microbiology + Live AWS Receipt */}
                       <div className="border-t border-neutral-200 pt-3 text-xs text-neutral-700 space-y-1">
                         <div>
                           <strong>Standard:</strong> {result.assessment.regulatoryStandard} · Rate:{' '}
@@ -948,6 +1043,14 @@ export default function HomePage() {
                             ? `Doubling time ~${result.assessment.ratkowsky.doublingTimeHours} hrs · Est. ${result.assessment.ratkowsky.estimatedGenerations} generations (+${result.assessment.ratkowsky.log10Growth} log10)`
                             : 'No active Bacillus cereus growth at this temperature (outside 4°C–50°C growth band).'}
                         </div>
+                        {result.awsReceipt && (
+                          <div className="pt-1 text-[11px] font-mono text-neutral-500">
+                            Execution Receipt: {result.awsReceipt.mode || 'LOCAL_FALLBACK'} ({result.awsReceipt.region || 'ap-southeast-1'}) ·{' '}
+                            {result.awsReceipt.latencyMs ?? 1}ms · Fact-check:{' '}
+                            {result.awsReceipt.factCheckPassed ? 'PASSED' : 'TEMPLATE_GUARD'}
+                            {result.awsReceipt.executionArn ? ` · SFN: ${result.awsReceipt.executionArn.split(':').pop()}` : ''}
+                          </div>
+                        )}
                       </div>
                     </div>
 

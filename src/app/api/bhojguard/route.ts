@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+import winterHistoryJson from '../../../../data/north_india_winter_history.json';
 import {
   buildBilingualExplanation,
   evaluateCedarPolicy,
@@ -22,6 +23,7 @@ const EvaluateSchema = z.object({
   pickupEtaMinutes: z.number().int().min(0).max(1440).default(30),
   ambientTempC: z.number().min(-40).max(120).optional(),
   servingsCount: z.number().int().min(1).max(5000).default(80),
+  demoTimeoutSeconds: z.number().int().min(5).max(60).optional(),
   persist: z.boolean().default(true),
 });
 
@@ -33,7 +35,6 @@ const ClaimOrPolicySchema = z.object({
   orgName: z.string().default('Gorakhpur Seva Rasoi'),
   recipientType: z.enum(['COMMUNITY_KITCHEN', 'ELDER_HOME', 'ORPHANAGE']).default('COMMUNITY_KITCHEN'),
   pickupEtaMinutes: z.number().int().min(0).max(1440).optional(),
-  // Optional inline assessment params for immediate slider scenarios
   foodClass: z.enum(['DAIRY_PANEER', 'COOKED_RICE', 'DRY_MITHAI']).optional(),
   containerDepth: z.enum(['SHALLOW', 'MEDIUM', 'DEEP']).optional(),
   hoursUnrefrigerated: z.number().min(0).max(72).optional(),
@@ -47,6 +48,12 @@ const TimeoutSchema = z.object({
 
 const PostSchema = z.discriminatedUnion('action', [EvaluateSchema, ClaimOrPolicySchema, TimeoutSchema]);
 
+function getDeployedApiUrl(): string | null {
+  const url = process.env.BHOJGUARD_AWS_API_URL || process.env.BLOCKS_API_URL;
+  if (!url || url.includes('127.0.0.1') || url.includes('localhost')) return null;
+  return url.replace(/\/$/, '');
+}
+
 export async function GET(req: NextRequest) {
   const cityId = req.nextUrl.searchParams.get('cityId') || 'GORAKHPUR';
   const [weather, container] = await Promise.all([
@@ -57,15 +64,20 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({
     weather,
     batches,
-    dataSource: process.env.FOGSHIELD_USE_AWS === 'true' ? 'LIVE' : 'REPLAY',
+    historicalArchive: winterHistoryJson.records,
+    archiveSource: winterHistoryJson.source,
+    awsConnected: Boolean(getDeployedApiUrl()),
+    dataSource: getDeployedApiUrl() ? 'LIVE' : 'REPLAY',
   });
 }
 
 export async function POST(req: NextRequest) {
+  const startedMs = Date.now();
   try {
     const body = await req.json();
     const parsed = PostSchema.parse(body);
     const container = await getServerContainer();
+    const deployedApi = getDeployedApiUrl();
 
     if (parsed.action === 'EVALUATE') {
       const weather = await fetchLiveCityWeather(parsed.cityId);
@@ -77,9 +89,58 @@ export async function POST(req: NextRequest) {
         pickupEtaMinutes: parsed.pickupEtaMinutes,
         ambientTempC,
       });
-      const explanation = buildBilingualExplanation(assessment);
+      let explanation = buildBilingualExplanation(assessment);
+      let audio: { en?: { audioUrl?: string; source?: string }; hi?: { audioUrl?: string; source?: string } } | null = null;
+      let awsReceipt: Record<string, unknown> = {
+        mode: 'LOCAL_FALLBACK',
+        region: process.env.AWS_REGION || 'ap-southeast-1',
+        executionArn: null,
+        bedrockSource: explanation.source,
+        factCheckPassed: explanation.factCheckPassed,
+        pollyEnSource: 'BROWSER_SPEECH_FALLBACK',
+        pollyHiSource: 'BROWSER_SPEECH_FALLBACK',
+        latencyMs: Math.max(1, Date.now() - startedMs),
+      };
 
       const batchId = parsed.batchId || `BATCH-${Date.now().toString(36).slice(-5).toUpperCase()}`;
+
+      // When live AWS HTTP API is deployed, call the real Python Lambda + Step Functions + Bedrock + Polly
+      if (deployedApi) {
+        try {
+          const upstream = await fetch(`${deployedApi}/bhojguard/evaluate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              batchId,
+              foodClass: parsed.foodClass,
+              containerDepth: parsed.containerDepth,
+              hoursUnrefrigerated: parsed.hoursUnrefrigerated,
+              pickupEtaMinutes: parsed.pickupEtaMinutes,
+              ambientTempC,
+              demoTimeoutSeconds: parsed.demoTimeoutSeconds,
+            }),
+          });
+          if (upstream.ok) {
+            const upData = await upstream.json();
+            if (upData.explanation) {
+              explanation = {
+                english: upData.explanation.english,
+                hindi: upData.explanation.hindi,
+                source: upData.explanation.source,
+                factCheckPassed: upData.explanation.fact_check_passed,
+                factCheckNote: upData.explanation.fact_check_note,
+              };
+            }
+            if (upData.audio) audio = upData.audio;
+            if (upData.awsReceipt) {
+              awsReceipt = { mode: 'LIVE_AWS', ...upData.awsReceipt };
+            }
+          }
+        } catch {
+          // Graceful fallback to local deterministic engine
+        }
+      }
+
       const status =
         assessment.verdict === 'DONATE_TIER_A'
           ? 'OPEN'
@@ -113,8 +174,10 @@ export async function POST(req: NextRequest) {
         batch,
         assessment,
         explanation,
+        audio,
+        awsReceipt,
         weather,
-        dataSource: process.env.FOGSHIELD_USE_AWS === 'true' ? 'LIVE' : 'REPLAY',
+        dataSource: awsReceipt.mode === 'LIVE_AWS' ? 'LIVE' : 'REPLAY',
       });
     }
 
@@ -127,7 +190,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // CLAIM_OR_ACTION: always evaluate Cedar safety rules first
+    // CLAIM_OR_ACTION: evaluate live Amazon Verified Permissions when deployed, else local Cedar parity
     const existing = await container.bhojguardRepo.getBatch(parsed.batchId);
     const assessment =
       parsed.foodClass !== undefined && parsed.hoursUnrefrigerated !== undefined
@@ -144,12 +207,61 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: `Food batch ${parsed.batchId} was not found.` }, { status: 404 });
     }
 
+    if (deployedApi) {
+      try {
+        const upstream = await fetch(`${deployedApi}/bhojguard/claim`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            batchId: parsed.batchId,
+            orgId: parsed.orgId,
+            action: parsed.policyAction,
+            recipientType: parsed.recipientType,
+            pickupEtaMinutes: parsed.pickupEtaMinutes ?? assessment.pickupEtaMinutes,
+            foodClass: assessment.foodClass,
+            containerDepth: assessment.containerDepth,
+            hoursUnrefrigerated: assessment.hoursUnrefrigerated,
+            ambientTempC: assessment.ambientTempC,
+          }),
+        });
+        const upData = await upstream.json();
+        if (upstream.status === 403 || upstream.status === 200 || upstream.status === 409) {
+          return NextResponse.json(
+            {
+              ok: upstream.ok,
+              batchId: parsed.batchId,
+              cedar: {
+                decision: upData.cedar?.decision ?? (upstream.ok ? 'ALLOW' : 'DENY'),
+                determiningPolicies: upData.cedar?.determining_policies ?? [],
+                reasons: upData.cedar?.reasons ?? [upData.error || 'Policy evaluated via Amazon Verified Permissions.'],
+                source: upData.cedar?.source ?? 'LIVE_AVP',
+              },
+              assessment,
+              awsReceipt: upData.awsReceipt ?? { mode: 'LIVE_AWS', avpSource: 'LIVE_AVP' },
+              error: upData.error ?? upData.cedar?.reasons?.[0],
+            },
+            { status: upstream.status },
+          );
+        }
+      } catch {
+        // Fall through to local Cedar parity evaluator
+      }
+    }
+
     const cedar = evaluateCedarPolicy({
       action: parsed.policyAction,
       assessment,
       recipientType: parsed.recipientType,
       pickupEtaMinutes: parsed.pickupEtaMinutes ?? assessment.pickupEtaMinutes,
     });
+
+    const awsReceipt = {
+      mode: 'LOCAL_FALLBACK',
+      region: process.env.AWS_REGION || 'ap-southeast-1',
+      avpSource: cedar.source,
+      decision: cedar.decision,
+      latencyMs: Math.max(1, Date.now() - startedMs),
+    };
 
     if (cedar.decision !== 'ALLOW') {
       return NextResponse.json(
@@ -158,6 +270,7 @@ export async function POST(req: NextRequest) {
           batchId: parsed.batchId,
           cedar,
           assessment,
+          awsReceipt,
           error: cedar.reasons[0] || 'Blocked by food safety policy.',
         },
         { status: 403 },
@@ -170,10 +283,10 @@ export async function POST(req: NextRequest) {
         orgId: parsed.orgId,
         orgName: parsed.orgName,
       });
-      return NextResponse.json({ ok: true, batch: claimed, cedar, assessment });
+      return NextResponse.json({ ok: true, batch: claimed, cedar, assessment, awsReceipt });
     }
 
-    return NextResponse.json({ ok: true, batchId: parsed.batchId, cedar, assessment });
+    return NextResponse.json({ ok: true, batchId: parsed.batchId, cedar, assessment, awsReceipt });
   } catch (err) {
     if (err instanceof OptimisticConcurrencyError) {
       return NextResponse.json({ error: err.message }, { status: 409 });
