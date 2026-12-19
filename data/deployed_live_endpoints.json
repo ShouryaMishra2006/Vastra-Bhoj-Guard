@@ -1,0 +1,12 @@
+{
+  "stackName": "VastraBhojGuardStack",
+  "region": "ap-southeast-1",
+  "awsHttpApiUrl": "https://7a0w02uxs3.execute-api.ap-southeast-1.amazonaws.com",
+  "fogModeWebSocketUrl": "wss://qvd3sr9csc.execute-api.ap-southeast-1.amazonaws.com/prod",
+  "stateMachineArn": "arn:aws:states:ap-southeast-1:029465353899:stateMachine:BhojGuardSafetyWindowStateMachine410E65FB-kOeU3SAnh9yV",
+  "foodBatchesTableName": "VastraBhojGuardStack-DatabaseFoodBatchesTable1E87B4F3-TFQEHB52GBWF",
+  "proofPhotosBucketName": "vastrabhojguardstack-storageproofphotosbucketc52c5-atpnjobtl4w0",
+  "policyStoreId": "IN_LAMBDA_CEDAR_PARITY",
+  "amplifyAppId": "d1w44cj1zrq153",
+  "amplifyBranchUrl": "https://main.d1w44cj1zrq153.amplifyapp.com"
+}

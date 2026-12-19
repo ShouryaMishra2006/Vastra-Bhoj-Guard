@@ -22,6 +22,7 @@ new VastraBhojGuardStack(app, 'VastraBhojGuardStack', {
   googleClientId: process.env.GOOGLE_CLIENT_ID,
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET,
   bedrockModelId: process.env.BEDROCK_MODEL_ID || 'amazon.nova-lite-v1:0',
+  enableVerifiedPermissions: process.env.ENABLE_AVP !== 'false',
 });
 
 app.synth();

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import winterHistoryJson from '../../../../data/north_india_winter_history.json';
+import deployedLiveEndpoints from '../../../../data/deployed_live_endpoints.json';
 import {
   buildBilingualExplanation,
   evaluateCedarPolicy,
@@ -49,10 +50,16 @@ const TimeoutSchema = z.object({
 const PostSchema = z.discriminatedUnion('action', [EvaluateSchema, ClaimOrPolicySchema, TimeoutSchema]);
 
 function getDeployedApiUrl(): string | null {
-  const url =
+  const configured =
     process.env.BHOJGUARD_AWS_API_URL ||
     process.env.BHOJGUARD_API_URL ||
     process.env.BLOCKS_API_URL;
+  // Amplify Hosting SSR runtime does not always expose app/branch env vars to
+  // Next.js server route handlers, so production builds fall back to the
+  // committed single-stack endpoint record in data/deployed_live_endpoints.json.
+  const url =
+    configured ||
+    (process.env.NODE_ENV === 'production' ? deployedLiveEndpoints.awsHttpApiUrl : null);
   if (!url || url.includes('127.0.0.1') || url.includes('localhost')) return null;
   return url.replace(/\/$/, '');
 }

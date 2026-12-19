@@ -30,6 +30,12 @@ export interface VastraBhojGuardStackProps extends cdk.StackProps {
   readonly googleClientId?: string;
   readonly googleClientSecret?: string;
   readonly bedrockModelId?: string;
+  /**
+   * Deploy Amazon Verified Permissions policy store + Cedar policies.
+   * Set ENABLE_AVP=false to fall back to the exact in-Lambda Cedar evaluator
+   * in AWS accounts where Verified Permissions is not yet subscribed.
+   */
+  readonly enableVerifiedPermissions?: boolean;
 }
 
 /**
@@ -62,7 +68,7 @@ export class VastraBhojGuardStack extends cdk.Stack {
   public readonly api: ApiBlock;
   public readonly webSocket: WebSocketBlock;
   public readonly bhojGuardStateMachine: sfn.StateMachine;
-  public readonly policyStore: verifiedpermissions.CfnPolicyStore;
+  public readonly policyStore?: verifiedpermissions.CfnPolicyStore;
 
   constructor(scope: Construct, id: string, props: VastraBhojGuardStackProps) {
     super(scope, id, props);
@@ -85,27 +91,30 @@ export class VastraBhojGuardStack extends cdk.Stack {
     const bedrockModelId = props.bedrockModelId ?? 'amazon.nova-lite-v1:0';
 
     // 2. Amazon Verified Permissions Policy Store + 4 BhojGuard Cedar Forbid Policies
-    this.policyStore = new verifiedpermissions.CfnPolicyStore(this, 'BhojGuardPolicyStore', {
-      validationSettings: { mode: 'OFF' },
-      description: 'Vastra-Bhoj-Guard food-safety authorization guardrails (Cedar)',
-    });
-
-    const cedarPath = path.resolve(process.cwd(), 'policies', 'bhojguard.cedar');
-    const cedarPolicies = loadCedarPolicies(cedarPath);
-    for (const pol of cedarPolicies) {
-      const logicalId = `CedarPolicy${pol.id
-        .split(/[^a-zA-Z0-9]+/)
-        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-        .join('')}`;
-      new verifiedpermissions.CfnPolicy(this, logicalId, {
-        policyStoreId: this.policyStore.attrPolicyStoreId,
-        definition: {
-          static: {
-            description: `BhojGuard Cedar policy: ${pol.id}`,
-            statement: pol.statement,
-          },
-        },
+    const enableAvp = props.enableVerifiedPermissions ?? true;
+    if (enableAvp) {
+      this.policyStore = new verifiedpermissions.CfnPolicyStore(this, 'BhojGuardPolicyStore', {
+        validationSettings: { mode: 'OFF' },
+        description: 'Vastra-Bhoj-Guard food-safety authorization guardrails (Cedar)',
       });
+
+      const cedarPath = path.resolve(process.cwd(), 'policies', 'bhojguard.cedar');
+      const cedarPolicies = loadCedarPolicies(cedarPath);
+      for (const pol of cedarPolicies) {
+        const logicalId = `CedarPolicy${pol.id
+          .split(/[^a-zA-Z0-9]+/)
+          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+          .join('')}`;
+        new verifiedpermissions.CfnPolicy(this, logicalId, {
+          policyStoreId: this.policyStore.attrPolicyStoreId,
+          definition: {
+            static: {
+              description: `BhojGuard Cedar policy: ${pol.id}`,
+              statement: pol.statement,
+            },
+          },
+        });
+      }
     }
 
     // 3. BhojGuard Python 3.12 Lambdas (no reservedConcurrentExecutions)
@@ -117,8 +126,10 @@ export class VastraBhojGuardStack extends cdk.Stack {
       TABLE_FOOD_BATCHES: this.db.foodBatchesTable.tableName,
       PROOF_PHOTOS_BUCKET: this.storage.proofPhotosBucket.bucketName,
       BEDROCK_MODEL_ID: bedrockModelId,
-      VERIFIED_PERMISSIONS_POLICY_STORE_ID: this.policyStore.attrPolicyStoreId,
       BHOJGUARD_CLAIM_QUEUE_URL: this.queues.bhojguardClaimQueue.queue.queueUrl,
+      ...(this.policyStore
+        ? { VERIFIED_PERMISSIONS_POLICY_STORE_ID: this.policyStore.attrPolicyStoreId }
+        : { CEDAR_EVALUATOR_MODE: 'IN_LAMBDA_PARITY' }),
     };
 
     const bhojguardTimeoutFn = new lambda.Function(this, 'BhojGuardTimeoutFn', {
@@ -214,13 +225,15 @@ export class VastraBhojGuardStack extends cdk.Stack {
       },
     });
     grantScopedTableAccess(this.db.foodBatchesTable, bhojguardClaimFn, ['dynamodb:GetItem', 'dynamodb:UpdateItem']);
-    bhojguardClaimFn.addToRolePolicy(
-      new iam.PolicyStatement({
-        effect: iam.Effect.ALLOW,
-        actions: ['verifiedpermissions:IsAuthorized'],
-        resources: [this.policyStore.attrArn],
-      }),
-    );
+    if (this.policyStore) {
+      bhojguardClaimFn.addToRolePolicy(
+        new iam.PolicyStatement({
+          effect: iam.Effect.ALLOW,
+          actions: ['verifiedpermissions:IsAuthorized'],
+          resources: [this.policyStore.attrArn],
+        }),
+      );
+    }
     this.bhojGuardStateMachine.grantTaskResponse(bhojguardClaimFn);
 
     const bhojguardStatusFn = new lambda.Function(this, 'BhojGuardStatusFn', {
@@ -367,7 +380,9 @@ export class VastraBhojGuardStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'UserPoolClientId', { value: this.auth.userPoolClient.userPoolClientId });
     new cdk.CfnOutput(this, 'ProofPhotosBucketName', { value: this.storage.proofPhotosBucket.bucketName });
     new cdk.CfnOutput(this, 'FoodBatchesTableName', { value: this.db.foodBatchesTable.tableName });
-    new cdk.CfnOutput(this, 'BhojGuardPolicyStoreId', { value: this.policyStore.attrPolicyStoreId });
+    new cdk.CfnOutput(this, 'BhojGuardPolicyStoreId', {
+      value: this.policyStore ? this.policyStore.attrPolicyStoreId : 'IN_LAMBDA_CEDAR_PARITY',
+    });
     new cdk.CfnOutput(this, 'BhojGuardStateMachineArn', { value: this.bhojGuardStateMachine.stateMachineArn });
     new cdk.CfnOutput(this, 'HttpApiUrl', { value: this.api.httpApi.apiEndpoint });
     new cdk.CfnOutput(this, 'FogModeWebSocketUrl', { value: this.webSocket.stage.url });
