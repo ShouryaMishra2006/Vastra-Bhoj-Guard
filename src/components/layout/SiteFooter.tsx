@@ -39,7 +39,6 @@ export function SiteFooter() {
         </div>
 
         <div className="text-xs text-neutral-600 sm:text-right">
-          <div>Made by Shourya</div>
           <a
             className="font-semibold text-neutral-950 underline underline-offset-4 hover:opacity-70 transition-opacity"
             href="mailto:SHOURYAMISHRA55@GMAIL.COM"
