@@ -20,6 +20,7 @@ interface DeployedRuntimeShape {
   readonly region?: string;
   readonly bedrockModelId?: string;
   readonly proofPhotosBucketName?: string;
+  readonly fogModeWebSocketUrl?: string;
   readonly tables?: Partial<Record<DeployedTableKey, string>>;
   readonly queues?: {
     readonly bhojguardClaim?: string;
@@ -40,6 +41,7 @@ export const DEPLOYED_RUNTIME = {
   region: deployed.region || 'ap-southeast-1',
   bedrockModelId: deployed.bedrockModelId || 'apac.amazon.nova-lite-v1:0',
   proofPhotosBucket: deployed.proofPhotosBucketName || '',
+  fogModeWebSocketUrl: deployed.fogModeWebSocketUrl || '',
   tables: deployed.tables ?? {},
   queues: deployed.queues ?? {},
 } as const;
@@ -79,4 +81,13 @@ export function resolveQueueUrl(envName: string): string | undefined {
   if (envName === 'FAMILY_ALERT_QUEUE_URL') return DEPLOYED_RUNTIME.queues.familyAlert;
   if (envName === 'FAMILY_INVITE_QUEUE_URL') return DEPLOYED_RUNTIME.queues.familyInvite;
   return undefined;
+}
+
+export function resolveFogWsUrl(): string | null {
+  const fromEnv = process.env.NEXT_PUBLIC_FOG_WS_URL || process.env.FOG_MODE_WS_URL;
+  if (fromEnv) return fromEnv;
+  if (isAwsRuntimeEnabled() && DEPLOYED_RUNTIME.fogModeWebSocketUrl) {
+    return DEPLOYED_RUNTIME.fogModeWebSocketUrl;
+  }
+  return null;
 }

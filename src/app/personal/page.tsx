@@ -1,7 +1,5 @@
 'use client';
 
-import { SnowmanGuide } from '@/components/ambient/SnowmanGuide';
-
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -154,31 +152,30 @@ export default function PersonalSpacePage() {
   return (
     <div className="space-y-10 pb-12">
       {/* Header */}
-      <section className="rounded-3xl border border-black bg-white p-6 sm:p-8 shadow-sm space-y-6">
+      <section className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm space-y-6 animate-fade-up">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <SnowmanGuide mood="smile" className="h-24 w-24 shrink-0" />
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-3 py-1 text-xs font-semibold text-black">
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-semibold text-neutral-800">
               <Briefcase className="h-3.5 w-3.5 text-black" />
-              Your trips and things
+              Personal Space · Live Tracking · Post-Trip Reviews
             </span>
-            <h1 className="text-3xl font-extrabold tracking-tight text-black sm:text-4xl">
-              My Trips
+            <h1 className="font-display text-3xl font-bold tracking-tight text-black sm:text-4xl">
+              My Trips &amp; Booked Gear
             </h1>
-            <p className="max-w-2xl text-sm text-black/70">
-              See your trips and things. Talk to your rider. Tell others how it went.
+            <p className="max-w-2xl text-sm leading-relaxed text-neutral-600">
+              Manage your upcoming and completed winter journeys, track hotel deliveries live, message your rider directly, and share post-trip reviews with fellow travelers.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
               href="/concierge"
-              className="rounded-full border border-black bg-white px-4 py-2 text-xs font-bold text-black hover:bg-white"
+              className="btn-press rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-black hover:border-black"
             >
               Packing Guide
             </Link>
             <Link
               href="/catalog"
-              className="inline-flex items-center gap-1 rounded-full bg-black px-4 py-2 text-xs font-bold text-white hover:opacity-80"
+              className="btn-press inline-flex items-center gap-1 rounded-full bg-neutral-950 px-4 py-2 text-xs font-semibold text-white hover:bg-neutral-800"
             >
               Find Gear <ArrowUpRight className="h-3.5 w-3.5" />
             </Link>
@@ -186,13 +183,13 @@ export default function PersonalSpacePage() {
         </div>
 
         {/* Create New Trip Form */}
-        <form onSubmit={createTrip} className="grid gap-3 rounded-2xl border border-black bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
+        <form onSubmit={createTrip} className="grid gap-3 rounded-2xl border border-neutral-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
           <label className="text-xs font-bold text-black/70">
             City
             <select
               value={newCity}
               onChange={(e) => setNewCity(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
+              className="mt-1 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-black"
             >
               <option value="MANALI">Manali</option>
               <option value="GORAKHPUR">Gorakhpur</option>
@@ -207,7 +204,7 @@ export default function PersonalSpacePage() {
               value={arrivalDate}
               onChange={(e) => setArrivalDate(e.target.value)}
               required
-              className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
+              className="mt-1 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-black"
             />
           </label>
           <label className="text-xs font-bold text-black/70">
@@ -217,7 +214,7 @@ export default function PersonalSpacePage() {
               value={departureDate}
               onChange={(e) => setDepartureDate(e.target.value)}
               required
-              className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
+              className="mt-1 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-black"
             />
           </label>
           <label className="text-xs font-bold text-black/70">
@@ -226,7 +223,7 @@ export default function PersonalSpacePage() {
               value={tripTitle}
               onChange={(e) => setTripTitle(e.target.value)}
               placeholder="e.g. Family Winter Trip"
-              className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
+              className="mt-1 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-black"
             />
           </label>
           <button
@@ -239,8 +236,8 @@ export default function PersonalSpacePage() {
       </section>
 
       {reviewNotice && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black bg-white p-4 shadow-xs">
-          <div className="flex items-center gap-2 text-sm font-bold text-[#14532d]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-xs">
+          <div className="flex items-center gap-2 text-sm font-bold text-black">
             <CheckCircle2 className="h-5 w-5 shrink-0" />
             {reviewNotice}
           </div>
@@ -258,7 +255,7 @@ export default function PersonalSpacePage() {
         </div>
 
         {loading ? (
-          <div className="rounded-2xl border border-black bg-white p-6 text-sm text-black/60">
+          <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-sm text-black/60">
             Loading your trips...
           </div>
         ) : (
@@ -266,7 +263,7 @@ export default function PersonalSpacePage() {
             {trips.map((trip) => {
               const tripBookings = bookings.filter((b) => b.tripId === trip.tripId);
               return (
-                <div key={trip.tripId} className="rounded-3xl border border-black bg-white p-5 shadow-xs space-y-3">
+                <div key={trip.tripId} className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-xs space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <div className="text-xs font-bold uppercase tracking-wider text-black/60 flex items-center gap-1">
@@ -276,14 +273,14 @@ export default function PersonalSpacePage() {
                     </div>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white ${
-                        trip.status === 'COMPLETED' ? 'bg-[#14532d]' : 'bg-black'
+                        trip.status === 'COMPLETED' ? 'bg-neutral-950' : 'bg-black'
                       }`}
                     >
                       {trip.status}
                     </span>
                   </div>
 
-                  <div className="rounded-xl border border-black bg-white px-3 py-2 text-xs font-semibold text-black">
+                  <div className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-black">
                     Arrival: <strong>{trip.arrivalDate}</strong> · Departure: <strong>{trip.departureDate}</strong>
                   </div>
 
@@ -294,7 +291,7 @@ export default function PersonalSpacePage() {
                     <div className="flex gap-2">
                       <Link
                         href={`/catalog?city=${encodeURIComponent(trip.destinationCity)}`}
-                        className="rounded-full border border-black bg-white px-3 py-1 text-xs font-bold text-black hover:bg-white"
+                        className="rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-bold text-black hover:bg-white"
                       >
                         Add Gear
                       </Link>
@@ -324,7 +321,7 @@ export default function PersonalSpacePage() {
         </div>
 
         {bookings.length === 0 ? (
-          <div className="rounded-3xl border border-black bg-white p-8 text-center space-y-3">
+          <div className="rounded-3xl border border-neutral-200 bg-white p-8 text-center space-y-3">
             <p className="text-sm font-semibold text-black">
               You haven&apos;t rented or bought any items yet.
             </p>
@@ -334,7 +331,7 @@ export default function PersonalSpacePage() {
             <div className="flex justify-center gap-2 pt-1">
               <Link
                 href="/concierge"
-                className="rounded-full border border-black bg-white px-4 py-2 text-xs font-bold text-black"
+                className="rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-black"
               >
                 Open Packing Guide
               </Link>
@@ -356,7 +353,7 @@ export default function PersonalSpacePage() {
               const currentRating = reviewRatings[b.bookingId] ?? 5;
 
               return (
-                <div key={b.bookingId} className="rounded-3xl border border-black bg-white p-5 sm:p-6 shadow-xs space-y-5">
+                <div key={b.bookingId} className="rounded-3xl border border-neutral-200 bg-white p-5 sm:p-6 shadow-xs space-y-5">
                   <div className="flex flex-col sm:flex-row gap-4">
                     <div
                       className="h-28 w-full sm:w-36 shrink-0 rounded-2xl bg-neutral-200 bg-cover bg-center"
@@ -368,7 +365,7 @@ export default function PersonalSpacePage() {
                           <span className="rounded-full bg-black px-3 py-0.5 text-xs font-extrabold text-white">
                             {b.orderType === 'RENT' ? 'RENTED' : 'BOUGHT'} for {b.destinationCity.replace('_', ' ')}
                           </span>
-                          <span className="rounded-full border border-black bg-white px-2.5 py-0.5 text-xs font-semibold text-black">
+                          <span className="rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-black">
                             {b.tripTitle}
                           </span>
                         </div>
@@ -388,12 +385,12 @@ export default function PersonalSpacePage() {
                   </div>
 
                   {/* Live 4-Step Order Tracking */}
-                  <div className="rounded-2xl border border-black bg-white p-4 space-y-3">
+                  <div className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2 text-xs font-extrabold text-black">
-                        <Truck className="h-4 w-4 text-[#14532d]" />
+                        <Truck className="h-4 w-4 text-black" />
                         Live Order Tracking ·{' '}
-                        <span className="text-[#14532d]">
+                        <span className="text-black">
                           {b.trackingStage === 'DELIVERED'
                             ? 'Delivered'
                             : `In about ${b.etaMinutes} min`}
@@ -440,7 +437,7 @@ export default function PersonalSpacePage() {
 
                     {/* Talk to Delivery Person Drawer */}
                     {chatOpen && (
-                      <div className="mt-3 rounded-2xl border border-black bg-white p-4 space-y-3">
+                      <div className="mt-3 rounded-2xl border border-neutral-200 bg-white p-4 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black pb-2">
                           <div className="text-xs">
                             <div className="font-extrabold text-black">{b.riderName}</div>
@@ -448,7 +445,7 @@ export default function PersonalSpacePage() {
                           </div>
                           <a
                             href={`tel:${b.riderPhone}`}
-                            className="inline-flex items-center gap-1.5 rounded-full bg-[#14532d] px-3.5 py-1.5 text-xs font-bold text-white"
+                            className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-bold text-white"
                           >
                             <PhoneCall className="h-3.5 w-3.5" /> Call {b.riderPhone}
                           </a>
@@ -485,7 +482,7 @@ export default function PersonalSpacePage() {
                               setChatDrafts((prev) => ({ ...prev, [b.bookingId]: e.target.value }))
                             }
                             placeholder='Message rider e.g. "Leave at hotel reception" or "Delayed by fog"...'
-                            className="flex-1 rounded-full border border-black bg-white px-4 py-2 text-xs font-medium text-black focus:bg-white focus:outline-none"
+                            className="flex-1 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-medium text-black focus:bg-white focus:outline-none"
                           />
                           <button
                             type="submit"
@@ -500,7 +497,7 @@ export default function PersonalSpacePage() {
 
                   {/* Post-Trip Review & Rating Section (Shown when Trip is Completed or Item is Delivered) */}
                   {(tripCompleted || b.trackingStage === 'DELIVERED') && !b.reviewed && (
-                    <div className="rounded-2xl border border-black bg-white p-4 space-y-3">
+                    <div className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <div className="text-sm font-extrabold text-black">
@@ -540,13 +537,13 @@ export default function PersonalSpacePage() {
                           setReviewComments((prev) => ({ ...prev, [b.bookingId]: e.target.value }))
                         }
                         placeholder={`Share how "${b.itemTitle}" performed in ${b.destinationCity.replace('_', ' ')} and any winter tips for other travelers...`}
-                        className="w-full rounded-xl border border-black bg-white p-3 text-xs font-medium text-black focus:bg-white focus:outline-none"
+                        className="w-full rounded-xl border border-neutral-200 bg-white p-3 text-xs font-medium text-black focus:bg-white focus:outline-none"
                       />
 
                       <button
                         type="button"
                         onClick={() => void submitPostTripReview(b)}
-                        className="rounded-full bg-[#14532d] px-5 py-2 text-xs font-bold text-white hover:opacity-90"
+                        className="rounded-full bg-neutral-950 px-5 py-2 text-xs font-bold text-white hover:opacity-90"
                       >
                         Publish {currentRating}★ Review for {b.destinationCity.replace('_', ' ')} Travelers
                       </button>
@@ -554,7 +551,7 @@ export default function PersonalSpacePage() {
                   )}
 
                   {b.reviewed && (
-                    <div className="text-xs font-bold text-[#14532d] flex items-center gap-1.5">
+                    <div className="text-xs font-bold text-black flex items-center gap-1.5">
                       <CheckCircle2 className="h-4 w-4" />
                       Review published to {b.destinationCity.replace('_', ' ')} catalog for other travelers.
                     </div>

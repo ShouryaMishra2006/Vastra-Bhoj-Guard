@@ -10,13 +10,13 @@ export interface FogWebSocketMessage {
   readonly timestampMs: number;
 }
 
-export function useFogWebSocket(corridorId: string) {
+export function useFogWebSocket(corridorId: string, overrideWsUrl?: string | null) {
   const [connected, setConnected] = useState(false);
   const [mode, setMode] = useState<'AWS_WSS' | 'LIVE_POLL_SYNC'>('LIVE_POLL_SYNC');
   const [events, setEvents] = useState<FogWebSocketMessage[]>([]);
 
   useEffect(() => {
-    const wsUrl = process.env.NEXT_PUBLIC_FOG_WS_URL;
+    const wsUrl = overrideWsUrl || process.env.NEXT_PUBLIC_FOG_WS_URL;
     if (!wsUrl) {
       setMode('LIVE_POLL_SYNC');
       setConnected(true);
@@ -39,15 +39,19 @@ export function useFogWebSocket(corridorId: string) {
         }
       };
       socket.onclose = () => setConnected(false);
-      socket.onerror = () => setConnected(false);
+      socket.onerror = () => {
+        setMode('LIVE_POLL_SYNC');
+        setConnected(true);
+      };
     } catch {
       setMode('LIVE_POLL_SYNC');
+      setConnected(true);
     }
 
     return () => {
       socket?.close();
     };
-  }, [corridorId]);
+  }, [corridorId, overrideWsUrl]);
 
   return { connected, mode, events };
 }

@@ -1,29 +1,35 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import { Clock, Radio, Truck, Volume2 } from 'lucide-react';
+import { AlertTriangle, Clock, CloudFog, MapPin, Radio, Truck, Volume2 } from 'lucide-react';
 import { useFogWebSocket } from '@/hooks/useFogWebSocket';
 import { useSpeechAlerts } from '@/hooks/useSpeechAlerts';
-import { SnowmanGuide } from '@/components/ambient/SnowmanGuide';
 import type { ActiveZoneOrder, CorridorHazard } from '@/server/domain/types';
 
 function simpleStatus(status: string): string {
-  if (status === 'AWAITING_DISPATCH') return 'Waiting for a rider';
+  if (status === 'AWAITING_DISPATCH') return 'Waiting for rider';
   if (status === 'OUT_FOR_DELIVERY') return 'Rider on the way';
   if (status === 'DELIVERED') return 'Delivered';
-  return 'On track';
+  return 'Scheduled';
 }
 
 export default function FogModePage() {
   const [corridorId, setCorridorId] = useState('GKP-NDLS-NH27');
-  const { connected } = useFogWebSocket(corridorId);
+  const [wsEndpoint, setWsEndpoint] = useState<string | null>(null);
+  const { connected } = useFogWebSocket(corridorId, wsEndpoint);
   const { speakAlert } = useSpeechAlerts();
 
   const [hazards, setHazards] = useState<CorridorHazard[]>([]);
+  const [liveCorridor, setLiveCorridor] = useState<{
+    corridorName: string;
+    visibilityMeters: number;
+    temperatureC: number;
+    fogAlertActive: boolean;
+  } | null>(null);
   const [junctionAlert, setJunctionAlert] = useState<{
     junction: string;
-    convergingTrains: number;
-    stampedeRisk: string;
+    visibilityMeters: number;
+    riskLevel: string;
     advisory: string;
   } | null>(null);
   const [userOrders, setUserOrders] = useState<ActiveZoneOrder[]>([]);
@@ -31,12 +37,16 @@ export default function FogModePage() {
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
 
   async function refreshFogRadar() {
-    const res = await fetch(`/api/fog-mode?corridorId=${encodeURIComponent(corridorId)}&cityZone=MANALI&skuId=SKU-DOWN-LT-01`);
+    const res = await fetch(
+      `/api/fog-mode?corridorId=${encodeURIComponent(corridorId)}&cityZone=MANALI&skuId=SKU-DOWN-LT-01`,
+    );
     const data = await res.json();
     setHazards(data.hazards ?? []);
+    setLiveCorridor(data.liveCorridor ?? null);
     setJunctionAlert(data.junctionAlert ?? null);
     setUserOrders(data.userOrders ?? []);
     setAwaitingZoneOrders(data.awaitingZoneOrders ?? []);
+    if (data.wsEndpoint) setWsEndpoint(data.wsEndpoint);
   }
 
   useEffect(() => {
@@ -52,18 +62,18 @@ export default function FogModePage() {
         corridorId,
         hazardType: 'DENSE_FOG_BLACKSPOT',
         visibilityMeters: 22,
-        description: 'Traveler needs help in dense fog.',
+        description: 'Dense highway fog reported by traveler. Visibility under 25 meters.',
         triggerSosFamilyAlert: true,
       }),
     });
-    const data = await res.json();
+    await res.json();
     if (res.ok) {
-      const msg = 'Fog reported. Your family has been told.';
+      const msg = 'Dense fog reported along this highway. Your family group has been notified.';
       setStatusBanner(msg);
       speakAlert(msg, true);
       await refreshFogRadar();
     } else {
-      setStatusBanner('We could not send that. Please try again.');
+      setStatusBanner('We could not send your fog report right now. Please try again.');
     }
   }
 
@@ -75,7 +85,7 @@ export default function FogModePage() {
     });
     const data = await res.json();
     if (res.ok) {
-      setStatusBanner(`${data.updatedOrders.length} trip time(s) moved an hour later.`);
+      setStatusBanner(`${data.updatedOrders.length} delivery and pickup slot(s) shifted 60 minutes later.`);
       await refreshFogRadar();
     }
   }
@@ -93,113 +103,194 @@ export default function FogModePage() {
         freedUnitId: order.unitId,
       }),
     });
-    const data = await res.json();
+    await res.json();
     if (res.ok) {
-      setStatusBanner('Your rider is on the way.');
+      setStatusBanner('Local rider reassigned — your gear is being dispatched from the nearest hotel hub.');
       await refreshFogRadar();
     } else {
-      setStatusBanner('Rent something first to use this.');
+      setStatusBanner('Rent an item in Wear & Pass On first to test local rider reassignment.');
     }
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <SnowmanGuide mood="help" className="h-20 w-20 shrink-0" />
-          <div>
-            <h1 className="text-3xl font-black tracking-tight text-black">Fog Care</h1>
-            <p className="mt-1 text-sm text-black/70">See fog on your road. Tell others. Move your ride later.</p>
+    <div className="space-y-8 pb-8">
+      {/* Hero */}
+      <section className="relative overflow-hidden rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm animate-fade-up">
+        <div
+          aria-hidden="true"
+          className="fog-band pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-neutral-100 to-transparent"
+        />
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-2 max-w-2xl">
+            <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-semibold text-neutral-800">
+              <CloudFog className="h-3.5 w-3.5" />
+              Highway Visibility &amp; Delay Protection
+            </span>
+            <h1 className="font-display text-3xl font-bold tracking-tight text-black sm:text-4xl">
+              Fog Care &amp; Corridor Alerts
+            </h1>
+            <p className="text-sm leading-relaxed text-neutral-600">
+              Monitor live highway visibility across North India winter corridors, warn fellow travelers and family about dense fog blackspots, and shift hotel deliveries automatically when trains or buses run late.
+            </p>
+          </div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-900">
+            <span className="live-dot" />
+            <Radio className="h-3.5 w-3.5" />
+            {connected ? 'Live Corridor Sync' : 'Connecting...'}
           </div>
         </div>
-        <div className="inline-flex items-center gap-2 rounded-full border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black">
-          <Radio className="h-4 w-4" />
-          {connected ? 'Online' : 'Connecting...'}
-        </div>
-      </div>
+
+        {liveCorridor && (
+          <div className="relative mt-6 grid gap-3 sm:grid-cols-3">
+            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                Active Corridor
+              </div>
+              <div className="mt-1 text-sm font-bold text-black">{liveCorridor.corridorName}</div>
+            </div>
+            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                Visibility
+              </div>
+              <div className="mt-1 text-sm font-bold tabular-nums text-black">
+                {liveCorridor.visibilityMeters} meters
+              </div>
+            </div>
+            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                Roadside Temperature
+              </div>
+              <div className="mt-1 text-sm font-bold tabular-nums text-black">
+                {liveCorridor.temperatureC}°C
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
 
       {statusBanner && (
-        <div className="rounded-2xl border-2 border-black bg-white p-4 text-sm font-bold text-black">
+        <div className="rounded-2xl border border-black bg-neutral-950 p-4 text-sm font-medium text-white animate-fade-up">
           {statusBanner}
         </div>
       )}
 
       {junctionAlert && (
-        <div className="rounded-2xl border-2 border-black bg-white p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="font-black text-[#7f1d1d]">Busy junction ahead: {junctionAlert.junction}</div>
+        <div className="rounded-2xl border border-neutral-900 bg-white p-5 shadow-sm animate-fade-up stagger-1">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <AlertTriangle className="h-5 w-5 text-black" />
+              <div className="font-bold text-black">Low-Visibility Advisory · {junctionAlert.junction}</div>
+            </div>
             <button
               type="button"
               onClick={() => speakAlert(junctionAlert.advisory, true)}
-              className="inline-flex items-center gap-1 rounded-full border-2 border-black bg-black px-3 py-1.5 text-xs font-bold text-white"
+              className="btn-press inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800"
             >
-              <Volume2 className="h-4 w-4" /> Read Aloud
+              <Volume2 className="h-3.5 w-3.5" /> Read Advisory Aloud
             </button>
           </div>
-          <p className="mt-2 text-sm text-black">Go slow. Keep your lights on. Give people room.</p>
+          <p className="mt-2 text-sm text-neutral-700 leading-relaxed">
+            {junctionAlert.advisory}
+          </p>
         </div>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <div className="space-y-4 rounded-2xl border-2 border-black bg-white p-5">
+        {/* Left: Corridor Reports */}
+        <div className="card-elevated rounded-3xl p-6 space-y-5 animate-fade-up stagger-1">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-black">Fog Near You</h2>
-            <select value={corridorId} onChange={(e) => setCorridorId(e.target.value)} className="rounded-full border-2 border-black bg-white px-3 py-1.5 text-xs font-bold">
+            <div>
+              <h2 className="font-display text-xl font-bold text-black">Road Fog Reports</h2>
+              <p className="text-xs text-neutral-500 mt-0.5">Select your route to view or report low-visibility zones.</p>
+            </div>
+            <select
+              value={corridorId}
+              onChange={(e) => setCorridorId(e.target.value)}
+              className="rounded-full border border-neutral-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-black focus:border-black focus:outline-none"
+            >
               <option value="GKP-NDLS-NH27">NH-27 · Gorakhpur to Lucknow</option>
-              <option value="YAMUNA-NH44-MANALI">NH-44 · towards Manali</option>
+              <option value="YAMUNA-NH44-MANALI">NH-44 · Delhi towards Manali</option>
+              <option value="NDLS-JCT-APPROACH">New Delhi Ring Road</option>
             </select>
           </div>
 
           <button
             type="button"
             onClick={reportBlackSpotHazard}
-            className="w-full rounded-full border-2 border-black bg-black px-4 py-3 font-bold text-white hover:opacity-85"
+            className="btn-press w-full rounded-full bg-neutral-950 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-800"
           >
-            Tell Others About Fog
+            Report Dense Fog &amp; Alert Family
           </button>
 
-          <div className="space-y-2">
-            {hazards.length === 0 && <p className="text-sm text-black/70">No fog reports right now.</p>}
-            {hazards.map((h) => (
-              <div key={h.hazardId} className="rounded-xl border-2 border-black bg-white p-3 text-sm text-black">
-                <div className="flex items-center justify-between font-bold">
-                  <span className="text-[#7f1d1d]">Dense fog</span>
-                  <span>Allow extra time</span>
-                </div>
+          <div className="space-y-2.5">
+            {hazards.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 p-5 text-center text-sm text-neutral-600">
+                No active fog blackspot reports on this corridor right now.
               </div>
-            ))}
+            ) : (
+              hazards.map((h) => (
+                <div
+                  key={h.hazardId}
+                  className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-sm text-black"
+                >
+                  <div className="flex items-center justify-between gap-2 font-semibold">
+                    <span className="inline-flex items-center gap-1.5">
+                      <MapPin className="h-4 w-4" />
+                      Dense Fog Alert
+                    </span>
+                    <span className="rounded-full bg-neutral-950 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                      +{h.penaltyMin} min buffer
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-xs text-neutral-600">{h.description}</p>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
-        <div className="space-y-4 rounded-2xl border-2 border-black bg-white p-5">
+        {/* Right: Delivery Slot Shift & Local Rider Reassignment */}
+        <div className="card-elevated rounded-3xl p-6 space-y-5 animate-fade-up stagger-2">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="flex items-center gap-2 text-xl font-black"><Truck className="h-5 w-5" /> Your Rides</h2>
+            <div>
+              <h2 className="flex items-center gap-2 font-display text-xl font-bold text-black">
+                <Truck className="h-5 w-5" /> Your Winter Deliveries
+              </h2>
+              <p className="text-xs text-neutral-500 mt-0.5">
+                Delayed by fog? Shift all hotel drop-offs by one hour in a single tap.
+              </p>
+            </div>
             <button
               type="button"
               onClick={autoShiftSlots}
-              className="inline-flex items-center gap-1 rounded-full border-2 border-black bg-black px-3 py-2 text-xs font-bold text-white"
+              className="btn-press inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-3.5 py-2 text-xs font-semibold text-white hover:bg-neutral-800"
             >
-              <Clock className="h-3.5 w-3.5" /> Move My Time Later
+              <Clock className="h-3.5 w-3.5" /> Shift Slots +60 min
             </button>
           </div>
 
           <div className="space-y-3">
             {userOrders.length === 0 ? (
-              <p className="text-sm text-black/70">Rent something in Wear &amp; Pass On to see your rider here.</p>
+              <div className="rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 p-5 text-center text-sm text-neutral-600">
+                No active gear deliveries yet. Rent winter wear in Wear &amp; Pass On to manage hotel drop-offs here.
+              </div>
             ) : (
               userOrders.map((ord) => (
-                <div key={ord.orderId} className="space-y-2 rounded-xl border-2 border-black bg-white p-3 text-sm text-black">
-                  <div className="flex items-center justify-between font-bold">
+                <div
+                  key={ord.orderId}
+                  className="space-y-2.5 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-sm text-black"
+                >
+                  <div className="flex items-center justify-between gap-2 font-semibold">
                     <span>{simpleStatus(ord.status)}</span>
-                    <span>{ord.deliverySlot.locationName}</span>
+                    <span className="text-xs text-neutral-600">{ord.deliverySlot.locationName}</span>
                   </div>
                   {ord.status === 'AWAITING_DISPATCH' && (
                     <button
                       type="button"
                       onClick={() => triggerLocalRerouteBridge(ord)}
-                      className="rounded-full border-2 border-black bg-black px-3 py-1.5 text-xs font-bold text-white"
+                      className="btn-press rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-neutral-800"
                     >
-                      Send Rider Here
+                      Dispatch From Nearest Hub
                     </button>
                   )}
                 </div>
@@ -207,12 +298,21 @@ export default function FogModePage() {
             )}
           </div>
 
-          <div className="border-t-2 border-black pt-3">
-            <div className="text-xs font-bold text-black/70">Waiting nearby:</div>
-            {awaitingZoneOrders.length === 0 && <p className="mt-1 text-xs text-black/70">No one nearby yet.</p>}
-            {awaitingZoneOrders.map((a) => (
-              <div key={a.orderId} className="mt-1 text-xs font-bold">• {a.deliverySlot.locationName}</div>
-            ))}
+          <div className="border-t border-neutral-200 pt-4">
+            <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+              Nearby Travelers Waiting in Zone
+            </div>
+            {awaitingZoneOrders.length === 0 ? (
+              <p className="mt-1.5 text-xs text-neutral-500">No other pending pickups in this zone.</p>
+            ) : (
+              <div className="mt-2 space-y-1">
+                {awaitingZoneOrders.map((a) => (
+                  <div key={a.orderId} className="text-xs font-medium text-neutral-800">
+                    • {a.deliverySlot.locationName}
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>

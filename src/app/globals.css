@@ -3,37 +3,38 @@
 @tailwind utilities;
 
 :root {
-  --bg-page: #ffffff;
+  --bg-page: #fafafa;
   --bg-surface: #ffffff;
-  --bg-muted: #ffffff;
-  --text-primary: #000000;
-  --text-secondary: #000000;
-  --border-color: #000000;
-  --accent-primary: #000000;
-  --accent-primary-hover: #000000;
-  --good: #14532d;
-  --warn: #9a3412;
-  --bad: #7f1d1d;
+  --bg-muted: #f4f4f5;
+  --text-primary: #0a0a0a;
+  --text-secondary: #525252;
+  --border-color: #e5e5e5;
+  --border-strong: #0a0a0a;
+  --accent-primary: #0a0a0a;
+  --accent-primary-hover: #262626;
 }
 
 html[data-senior-mode="true"] {
   font-size: 20px;
   --bg-page: #ffffff;
   --bg-surface: #ffffff;
-  --bg-muted: #ffffff;
+  --bg-muted: #f4f4f5;
   --text-primary: #000000;
-  --text-secondary: #000000;
+  --text-secondary: #171717;
   --border-color: #000000;
+  --border-strong: #000000;
 }
 
 html,
 body {
   background-color: var(--bg-page);
   color: var(--text-primary);
+  scroll-behavior: smooth;
 }
 
 body {
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  text-rendering: optimizeLegibility;
 }
 
 main,
@@ -50,7 +51,124 @@ main,
   font-family: var(--font-devanagari), var(--font-sans), sans-serif;
 }
 
-/* Falling snow — quiet, everywhere, behind the words */
+/* Standard subtle motion primitives */
+@keyframes fadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.7;
+  }
+  70% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+@keyframes fogDrift {
+  0%,
+  100% {
+    transform: translateX(-4%);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translateX(4%);
+    opacity: 0.6;
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.stagger-1 {
+  animation-delay: 60ms;
+}
+
+.stagger-2 {
+  animation-delay: 120ms;
+}
+
+.stagger-3 {
+  animation-delay: 180ms;
+}
+
+.stagger-4 {
+  animation-delay: 240ms;
+}
+
+.card-elevated {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 20px rgba(0, 0, 0, 0.03);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease,
+    border-color 220ms ease;
+}
+
+.card-elevated:hover {
+  transform: translateY(-2px);
+  border-color: #a3a3a3;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06), 0 14px 28px rgba(0, 0, 0, 0.06);
+}
+
+.btn-press {
+  transition:
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    color 180ms ease,
+    border-color 180ms ease,
+    opacity 180ms ease;
+}
+
+.btn-press:active {
+  transform: scale(0.98);
+}
+
+.live-dot {
+  position: relative;
+  display: inline-flex;
+  height: 8px;
+  width: 8px;
+}
+
+.live-dot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: #0a0a0a;
+  animation: pulseRing 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.live-dot::after {
+  content: '';
+  position: relative;
+  height: 8px;
+  width: 8px;
+  border-radius: 9999px;
+  background-color: #0a0a0a;
+}
+
+.fog-band {
+  animation: fogDrift 11s ease-in-out infinite;
+}
+
+/* Subtle winter snowfall background — 3 depth layers, pure monochrome */
 .snowfall {
   position: fixed;
   inset: 0;
@@ -64,61 +182,22 @@ main,
   top: -8vh;
   display: block;
   border-radius: 9999px;
-  background: #000000;
-  opacity: 0.16;
+  background: #0a0a0a;
   animation-name: fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
 }
 
 @keyframes fall {
-  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); }
-  50% { transform: translate3d(var(--drift), 55vh, 0) rotate(180deg); }
-  100% { transform: translate3d(0, 115vh, 0) rotate(360deg); }
-}
-
-/* Friendly snowmen */
-.snowman-guide {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  animation: bob 4s ease-in-out infinite;
-}
-
-.snowman-guide svg { width: 100%; height: 100%; overflow: visible; }
-
-.snowman-arm { transform-origin: 60px 78px; }
-.snowman-help .snowman-arm-right { animation: wave 2.2s ease-in-out infinite; }
-.snowman-help .snowman-arm-left { animation: wave 2.6s ease-in-out 0.4s infinite; }
-.snowman-eat .snowman-bowl { animation: bowl 2.8s ease-in-out infinite; }
-.snowman-dress .snowman-outfits { animation: outfits 6s ease-in-out infinite; }
-.snowman-smile .snowman-smile,
-.snowman-eat .snowman-smile { animation: smile 3s ease-in-out infinite; }
-.snowman-nose { animation: glow 2.5s ease-in-out infinite; }
-
-@keyframes bob {
-  0%, 100% { transform: translateY(0) rotate(-2deg); }
-  50% { transform: translateY(-7px) rotate(2deg); }
-}
-@keyframes wave {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-22deg); }
-}
-@keyframes bowl {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
-}
-@keyframes outfits {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 1; }
-}
-@keyframes smile {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 1; }
-}
-@keyframes glow {
-  0%, 100% { opacity: 0.85; }
-  50% { opacity: 1; }
+  0% {
+    transform: translate3d(0, -10vh, 0);
+  }
+  50% {
+    transform: translate3d(var(--drift), 55vh, 0);
+  }
+  100% {
+    transform: translate3d(0, 115vh, 0);
+  }
 }
 
 html[data-senior-mode="true"] button,
@@ -129,17 +208,27 @@ html[data-senior-mode="true"] a {
 }
 
 html[data-senior-mode="true"] *:focus-visible {
-  outline: 4px solid #000000;
+  outline: 3px solid #000000;
   outline-offset: 2px;
 }
 
 .site-footer {
-  border-top: 2px solid #000000;
+  border-top: 1px solid var(--border-color);
   background: #ffffff;
-  margin-top: 3rem;
+  margin-top: 4rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .snowfall { display: none; }
-  .snowman-guide, .snowman-guide * { animation: none !important; }
+  .snowfall {
+    display: none;
+  }
+  .animate-fade-up,
+  .live-dot::before,
+  .fog-band {
+    animation: none !important;
+  }
+  .card-elevated,
+  .btn-press {
+    transition: none !important;
+  }
 }

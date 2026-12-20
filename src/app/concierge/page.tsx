@@ -1,7 +1,5 @@
 'use client';
 
-import { SnowmanGuide } from '@/components/ambient/SnowmanGuide';
-
 import React, { useState } from 'react';
 import Link from 'next/link';
 import {
@@ -66,7 +64,7 @@ function ItemCard({ candidate, isNutrition = false }: { candidate: RankedBundleC
             : 'Food & Nutrition';
 
   return (
-    <div className="group overflow-hidden rounded-2xl border border-black bg-white shadow-xs transition hover:border-black">
+    <div className="group overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-xs transition hover:border-black">
       <div
         className="relative h-40 w-full bg-neutral-200 bg-cover bg-center transition duration-500 group-hover:scale-[1.03]"
         style={{
@@ -148,36 +146,25 @@ export default function ConciergePage() {
 
   return (
     <div className="space-y-8 pb-12">
-      {/* Header — Aligned with Editorial Alpine Home Theme */}
-      <section className="rounded-3xl border border-black bg-white p-6 sm:p-8 shadow-sm space-y-6">
+      {/* Header */}
+      <section className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm space-y-6 animate-fade-up">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <SnowmanGuide mood="help" className="h-24 w-24 shrink-0" />
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-3 py-1 text-xs font-semibold text-black">
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-semibold text-neutral-800">
               <Compass className="h-3.5 w-3.5 text-black" />
               Gorakhpur · New Delhi · Manali
             </span>
-            <h1 className="text-3xl font-extrabold tracking-tight text-black sm:text-4xl">
-              Packing Guide
+            <h1 className="font-display text-3xl font-bold tracking-tight text-black sm:text-4xl">
+              Destination Packing &amp; Nutrition Guide
             </h1>
-            <p className="max-w-2xl text-sm text-black/70">
-              Tell us where you are going. We will tell you what to pack.
+            <p className="max-w-2xl text-sm leading-relaxed text-neutral-600">
+              Describe your destination, age group, health needs, or budget. We match winter wear, footwear, highway fog essentials, and warming travel food to arrival-day weather without overbuying.
             </p>
           </div>
           {result?.weatherDataSource && (
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold ${
-                result.weatherDataSource === 'LIVE'
-                  ? 'border-black bg-white text-[#14532d]'
-                  : 'border-black bg-white text-[#9a3412]'
-              }`}
-            >
-              <span
-                className={`h-2 w-2 rounded-full ${
-                  result.weatherDataSource === 'LIVE' ? 'bg-[#14532d]' : 'bg-[#9a3412]'
-                }`}
-              />
-              Weather · {result.weatherDataSource === 'LIVE' ? 'Now' : 'Past'}
+            <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-semibold text-black">
+              <span className={result.weatherDataSource === 'LIVE' ? 'live-dot' : 'h-2 w-2 rounded-full bg-neutral-400'} />
+              Weather · {result.weatherDataSource === 'LIVE' ? 'Live' : 'Archive'}
             </span>
           )}
         </div>
@@ -217,7 +204,7 @@ export default function ConciergePage() {
             rows={3}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full rounded-2xl border border-black bg-white p-4 text-sm font-medium text-black placeholder:text-neutral-400 focus:border-neutral-950 focus:bg-white focus:outline-none"
+            className="w-full rounded-2xl border border-neutral-200 bg-white p-4 text-sm font-medium text-black placeholder:text-neutral-400 focus:border-neutral-950 focus:bg-white focus:outline-none"
             placeholder="Example: Festive wedding clothes, fog safety kit, and diabetic-friendly snacks for Gorakhpur under ₹3,500..."
           />
 
@@ -234,14 +221,14 @@ export default function ConciergePage() {
             <button
               type="button"
               onClick={() => startVoiceInput((transcript) => setQuery(transcript))}
-              className={`inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-bold transition ${
+              className={`btn-press inline-flex items-center gap-2 rounded-full border px-5 py-3 text-sm font-semibold ${
                 listening
-                  ? 'border-[#7f1d1d] bg-[#7f1d1d] text-white'
-                  : 'border-black bg-white text-black hover:bg-white'
+                  ? 'border-black bg-black text-white'
+                  : 'border-neutral-300 bg-white text-black hover:border-black'
               }`}
             >
               <Mic className="h-4 w-4" />
-              {listening ? 'Listening...' : 'Speak'}
+              {listening ? 'Listening...' : 'Speak Request'}
             </button>
           </div>
         </form>
@@ -251,26 +238,26 @@ export default function ConciergePage() {
       {result && (
         <div className="space-y-8">
           {/* Weather & Plan Summary Card (Clean White with Dark Accent Text) */}
-          <section className="rounded-3xl border border-black bg-white p-6 shadow-sm space-y-4">
+          <section className="rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-black px-3.5 py-1 text-xs font-bold text-white">
                   <MapPin className="h-3.5 w-3.5" />
                   {result.cityName ?? result.plan.weather.cityId} ({result.plan.weather.arrivalDateIso})
                 </span>
-                <span className="rounded-full border border-black bg-white px-3 py-1 text-xs font-bold text-black">
+                <span className="rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-bold text-black">
                   {result.plan.weather.minTempC}°C to {result.plan.weather.maxTempC}°C · Fog visibility{' '}
                   {result.plan.weather.visibilityMeters}m
                 </span>
-                <span className="rounded-full border border-black bg-white px-3 py-1 text-xs font-bold text-[#14532d]">
-                  About ₹{result.plan.totalBundleCostInr}
+                <span className="rounded-full border border-neutral-300 bg-neutral-50 px-3 py-1 text-xs font-bold text-black">
+                  Est. Bundle: ₹{result.plan.totalBundleCostInr}
                 </span>
               </div>
 
               <button
                 type="button"
                 onClick={() => speakAlert(result.narrative, true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-white"
+                className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-white"
               >
                 <Volume2 className="h-3.5 w-3.5" /> Read Aloud
               </button>
@@ -287,19 +274,19 @@ export default function ConciergePage() {
             </div>
           </section>
 
-          {/* Anti-Overbuying Notice (Clean White Card with Dark Orange Text Highlight) */}
+          {/* Anti-Overbuying Notice */}
           {result.plan.suppressedItems.length > 0 && (
-            <section className="rounded-2xl border border-black bg-white p-5 shadow-xs space-y-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#9a3412] px-3 py-1 text-xs font-extrabold text-white">
+            <section className="rounded-2xl border border-neutral-200 bg-neutral-50 p-5 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-3 py-1 text-xs font-bold text-white">
                   <ShieldCheck className="h-3.5 w-3.5" />
                   Smart Anti-Overbuying Protection
                 </span>
-                <span className="text-xs font-bold text-[#9a3412]">
+                <span className="text-xs font-semibold text-neutral-700">
                   Skipped {result.plan.suppressedItems.length} heavy item(s) you don&apos;t need
                 </span>
               </div>
-              <ul className="space-y-1 pl-4 text-xs font-medium text-[#9a3412] list-disc">
+              <ul className="space-y-1 pl-4 text-xs font-medium text-neutral-700 list-disc">
                 {result.plan.suppressedItems.map((s) => (
                   <li key={s.item.itemId}>
                     <strong>{s.item.title}:</strong> {s.suppressionReason}
@@ -316,7 +303,7 @@ export default function ConciergePage() {
               <h2 className="text-xl font-extrabold text-black">Winter Clothes &amp; Footwear</h2>
             </div>
             {clothesAndFootwear.length === 0 ? (
-              <div className="rounded-2xl border border-black bg-white p-5 text-sm text-black/70">
+              <div className="rounded-2xl border border-neutral-200 bg-white p-5 text-sm text-black/70">
                 No heavy outerwear needed for this forecast or short stop.
               </div>
             ) : (

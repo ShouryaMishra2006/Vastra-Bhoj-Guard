@@ -1,7 +1,5 @@
 'use client';
 
-import { SnowmanGuide } from '@/components/ambient/SnowmanGuide';
-
 import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
@@ -122,22 +120,16 @@ interface CircularWeatherSnapshot {
 
 function SourceBadge({ source, label }: { source: 'LIVE' | 'REPLAY'; label?: string }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold tracking-wide ${
-        source === 'LIVE'
-          ? 'bg-white text-[#14532d] border border-black'
-          : 'bg-white text-[#9a3412] border border-black'
-      }`}
-    >
-      <span className={`h-2 w-2 rounded-full ${source === 'LIVE' ? 'bg-[#14532d]' : 'bg-[#9a3412]'}`} />
+    <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-semibold tracking-wide text-black">
+      <span className={source === 'LIVE' ? 'live-dot' : 'h-2 w-2 rounded-full bg-neutral-400'} />
       {label ? `${label} · ` : ''}
-      {source === 'LIVE' ? 'Now' : 'Past'}
+      {source === 'LIVE' ? 'Live' : 'Archive'}
     </span>
   );
 }
 
 function formatTimeout(minutes: number): string {
-  if (minutes <= 0) return 'Time is up';
+  if (minutes <= 0) return 'Window expired';
   const hrs = Math.floor(minutes / 60);
   const mins = minutes % 60;
   const secs = minutes * 60;
@@ -146,40 +138,56 @@ function formatTimeout(minutes: number): string {
 }
 
 /**
- * Dark-text highlights on clean white cards (NOT light tinted boxes):
- *  - Safe to Donate -> Dark Green (#14532d)
- *  - Reheat Only    -> Dark Orange (#9a3412)
- *  - Compost Only   -> Dark Red (#7f1d1d)
+ * Pure monochrome black-and-white verdict hierarchy:
+ *  - Safe to Share  -> Solid black pill, white text, CheckCircle2
+ *  - Reheat Only    -> Outlined high-contrast pill, Flame
+ *  - Do Not Serve   -> Solid dark charcoal pill, XCircle
  */
 const VERDICT_META = {
   DONATE_TIER_A: {
-    label: 'Still Good · Share It',
-    pillCls: 'bg-[#14532d] text-white',
-    textCls: 'text-[#14532d]',
-    borderLeftCls: 'border-l-4 border-[#14532d]',
+    label: 'Safe to Share',
+    pillCls: 'bg-neutral-950 text-white',
+    textCls: 'text-black',
+    borderLeftCls: 'border-l-4 border-black',
     icon: CheckCircle2,
   },
   REHEAT_ONLY: {
-    label: 'Eat After Reheating',
-    pillCls: 'bg-[#9a3412] text-white',
-    textCls: 'text-[#9a3412]',
-    borderLeftCls: 'border-l-4 border-[#9a3412]',
+    label: 'Reheat Thoroughly Before Serving',
+    pillCls: 'border border-neutral-200 bg-white text-black',
+    textCls: 'text-neutral-900',
+    borderLeftCls: 'border-l-4 border-neutral-500',
     icon: Flame,
   },
   COMPOST_ONLY: {
-    label: 'Do Not Eat',
-    pillCls: 'bg-[#7f1d1d] text-white',
-    textCls: 'text-[#7f1d1d]',
-    borderLeftCls: 'border-l-4 border-[#7f1d1d]',
+    label: 'Do Not Serve · Compost Only',
+    pillCls: 'bg-neutral-900 text-white',
+    textCls: 'text-black',
+    borderLeftCls: 'border-l-4 border-neutral-900',
     icon: XCircle,
   },
 };
 
 const POLICY_EXPLANATIONS = [
-  { id: 'forbid-donate-expired-batch', title: 'Old food', plain: 'Do not share food once the time is up.' },
-  { id: 'forbid-reheat-risky-rice', title: 'Rice', plain: 'Do not heat rice again once it is unsafe.' },
-  { id: 'forbid-borderline-to-vulnerable-shelter', title: 'Little ones', plain: 'We are extra careful for elders and children.' },
-  { id: 'forbid-claim-without-valid-eta', title: 'Pickup time', plain: 'Collect food before the time runs out.' },
+  {
+    id: 'forbid-donate-expired-batch',
+    title: 'Expired safety window',
+    plain: 'Blocks sharing once leftover food crosses its safe holding time.',
+  },
+  {
+    id: 'forbid-reheat-risky-rice',
+    title: 'High-risk cooked rice',
+    plain: 'Blocks reheating cooked rice that sat warm too long, since heat cannot remove toxins.',
+  },
+  {
+    id: 'forbid-borderline-to-vulnerable-shelter',
+    title: 'Extra margin for elders & children',
+    plain: 'Applies a stricter safety buffer before routing meals to elder care or children homes.',
+  },
+  {
+    id: 'forbid-claim-without-valid-eta',
+    title: 'Verified pickup time',
+    plain: 'Ensures the kitchen or NGO pickup arrives before the safe window closes.',
+  },
 ] as const;
 
 const HERO_IMAGE =
@@ -635,42 +643,45 @@ export default function HomePage() {
 
   return (
     <div className="space-y-12 pb-12">
-      {/* Editorial Alpine Hero + Overlapping White Control Bar */}
-      <section className="relative">
+      {/* Editorial Monochrome Hero + Overlapping White Control Bar */}
+      <section className="relative animate-fade-up">
         <div
-          className="relative overflow-hidden rounded-[2rem] bg-black text-white shadow-xl"
+          className="relative overflow-hidden rounded-[2rem] bg-neutral-950 text-white shadow-xl"
           style={{
-            backgroundImage: `linear-gradient(180deg, rgba(11,17,28,0.45) 0%, rgba(11,17,28,0.35) 55%, rgba(11,17,28,0.72) 100%), url("${HERO_IMAGE}")`,
+            backgroundImage: `linear-gradient(180deg, rgba(10,10,10,0.58) 0%, rgba(10,10,10,0.46) 55%, rgba(10,10,10,0.82) 100%), url("${HERO_IMAGE}")`,
             backgroundSize: 'cover',
             backgroundPosition: 'center',
+            filter: 'grayscale(100%)',
           }}
         >
           <div className="px-6 pt-12 pb-24 sm:px-12 sm:pt-16 sm:pb-28">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-2 rounded-full bg-black/80 px-3.5 py-1 text-xs font-semibold backdrop-blur-md">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/60 px-3.5 py-1 text-xs font-semibold backdrop-blur-md">
                 <MapPin className="h-3.5 w-3.5" />
-                Gorakhpur · New Delhi · Manali · No sign-in
+                Gorakhpur · New Delhi · Manali · Instant Access
               </span>
               {result && <SourceBadge source={result.weather.dataSource} label={result.weather.cityName} />}
             </div>
 
-            <div className="mt-5 flex justify-end">
-              <SnowmanGuide mood="eat" className="h-32 w-32" />
+            <div className="mt-10 max-w-3xl space-y-4">
+              <div className="text-xs font-semibold uppercase tracking-[0.24em] text-neutral-300">
+                North India Winter Travel &amp; Food Safety Companion
+              </div>
+              <h1 className="font-display text-4xl font-bold tracking-tight sm:text-6xl lg:text-7xl leading-[1.02]">
+                Vastra-Bhoj-Guard
+              </h1>
+              <p className="max-w-xl text-base leading-relaxed text-neutral-200 sm:text-lg">
+                Know whether wedding and travel leftovers are still safe to share, rent sanitized winter wear with hotel pickup, and stay protected in dense highway fog.
+              </p>
             </div>
-            <h1 className="mt-8 text-5xl font-black tracking-tight sm:text-7xl lg:text-8xl leading-[0.95] uppercase">
-              WINTER
-            </h1>
-            <p className="mt-3 max-w-xl text-lg font-medium text-white sm:text-xl">
-              Good food. Warm clothes. Safe journeys. Pick a card below and we will tell you what to do.
-            </p>
           </div>
         </div>
 
         {/* Floating White Search / Scenario Bar overlapping hero bottom edge */}
-        <div className="relative z-10 mx-auto -mt-12 max-w-5xl rounded-2xl border border-black bg-white p-3 shadow-xl sm:p-4">
+        <div className="relative z-10 mx-auto -mt-12 max-w-5xl rounded-2xl border border-neutral-200 bg-white p-3 shadow-xl sm:p-4">
           <div className="grid items-center gap-3 md:grid-cols-4">
-            <label className="block border-b md:border-b-0 md:border-r border-black px-3 py-1">
-              <span className="block text-[11px] font-semibold uppercase tracking-wider text-black/60">Where</span>
+            <label className="block border-b md:border-b-0 md:border-r border-neutral-200 px-3 py-1">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Destination</span>
               <select
                 value={cityId}
                 onChange={(e) => setCityId(e.target.value as 'GORAKHPUR' | 'NEW_DELHI' | 'MANALI')}
@@ -682,21 +693,21 @@ export default function HomePage() {
               </select>
             </label>
 
-            <label className="block border-b md:border-b-0 md:border-r border-black px-3 py-1">
-              <span className="block text-[11px] font-semibold uppercase tracking-wider text-black/60">What</span>
+            <label className="block border-b md:border-b-0 md:border-r border-neutral-200 px-3 py-1">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Scenario</span>
               <select
                 value={activeScenario}
                 onChange={(e) => selectScenario(e.target.value as ScenarioId)}
                 className="mt-0.5 w-full bg-transparent text-sm font-bold text-black focus:outline-none"
               >
-                <option value="paneer">Wedding Food</option>
-                <option value="rice">Rice</option>
-                <option value="circular">Clothes &amp; Fog</option>
+                <option value="paneer">Wedding Leftover Food</option>
+                <option value="rice">Cooked Rice Safety</option>
+                <option value="circular">Winter Wear &amp; Fog</option>
               </select>
             </label>
 
-            <label className="block border-b md:border-b-0 md:border-r border-black px-3 py-1">
-              <span className="block text-[11px] font-semibold uppercase tracking-wider text-black/60">Who</span>
+            <label className="block border-b md:border-b-0 md:border-r border-neutral-200 px-3 py-1">
+              <span className="block text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Recipient</span>
               <select
                 value={recipientType}
                 onChange={(e) => setRecipientType(e.target.value as 'COMMUNITY_KITCHEN' | 'ELDER_HOME' | 'ORPHANAGE')}
@@ -836,7 +847,7 @@ export default function HomePage() {
       {/* Active Interactive Scenario Studio */}
       <section
         id="interactive-studio"
-        className="rounded-3xl border border-black bg-white p-6 sm:p-8 shadow-sm space-y-8"
+        className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm space-y-8"
       >
         {activeScenario === 'paneer' || activeScenario === 'rice' ? (
           <>
@@ -910,7 +921,7 @@ export default function HomePage() {
 
             <div className="grid gap-6 lg:grid-cols-2">
               {/* Left Column: Inputs & Action Buttons */}
-              <div className="space-y-5 rounded-2xl border border-black bg-white p-5">
+              <div className="space-y-5 rounded-2xl border border-neutral-200 bg-white p-5">
                 {/* Food Type Selector */}
                 <div>
                   <span className="block text-xs font-bold uppercase tracking-wider text-black/70">
@@ -990,13 +1001,13 @@ export default function HomePage() {
                     className="mt-2.5 w-full accent-black"
                   />
                   <div className="mt-1.5 flex justify-between text-xs text-black/70">
-                    <button type="button" onClick={() => setHoursOut(1.5)} className="underline font-semibold text-[#14532d]">
+                    <button type="button" onClick={() => setHoursOut(1.5)} className="underline font-semibold text-black">
                       Still good
                     </button>
-                    <button type="button" onClick={() => setHoursOut(2.5)} className="underline font-semibold text-[#9a3412]">
+                    <button type="button" onClick={() => setHoursOut(2.5)} className="underline font-semibold text-neutral-800">
                       Hurry
                     </button>
-                    <button type="button" onClick={() => setHoursOut(4.5)} className="underline font-semibold text-[#7f1d1d]">
+                    <button type="button" onClick={() => setHoursOut(4.5)} className="underline font-semibold text-black">
                       Too late
                     </button>
                   </div>
@@ -1042,22 +1053,22 @@ export default function HomePage() {
                     <button
                       type="button"
                       onClick={() => testSafetyPolicy('reheat', 'Try to Reheat')}
-                      className="rounded-full bg-[#7f1d1d] px-4 py-2 text-xs font-bold text-white hover:opacity-80"
+                      className="rounded-full bg-neutral-900 px-4 py-2 text-xs font-bold text-white hover:opacity-80"
                     >
                       Try to Reheat
                     </button>
                     <button
                       type="button"
                       onClick={simulateCountdownTimeout}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-4 py-2 text-xs font-bold text-black hover:bg-white"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-black hover:bg-white"
                     >
-                      <Leaf className="h-3.5 w-3.5 text-[#14532d]" />
+                      <Leaf className="h-3.5 w-3.5 text-black" />
                       Let Time Run Out
                     </button>
                     <button
                       type="button"
                       onClick={() => void armLiveTimeoutDemo()}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#14532d] px-4 py-2 text-xs font-bold text-white hover:opacity-90"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-bold text-white hover:opacity-90"
                     >
                       <Timer className="h-3.5 w-3.5" />
                       Watch What Happens
@@ -1065,7 +1076,7 @@ export default function HomePage() {
                   </div>
 
                   {liveTimeout && (
-                    <div className="rounded-xl border border-black bg-white p-3.5 text-xs space-y-1.5">
+                    <div className="rounded-xl border border-neutral-200 bg-white p-3.5 text-xs space-y-1.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-extrabold text-black">
                           Live Timeout Walkthrough · {liveTimeout.batchId}
@@ -1073,11 +1084,11 @@ export default function HomePage() {
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white ${
                             liveTimeout.phase === 'COMPOST_BIOGAS'
-                              ? 'bg-[#7f1d1d]'
+                              ? 'bg-neutral-900'
                               : liveTimeout.phase === 'CLAIMED'
-                                ? 'bg-[#14532d]'
+                                ? 'bg-neutral-950'
                                 : liveTimeout.phase === 'ARMED' || liveTimeout.phase === 'OPEN'
-                                  ? 'bg-[#9a3412]'
+                                  ? 'bg-neutral-800'
                                   : 'bg-neutral-600'
                           }`}
                         >
@@ -1095,7 +1106,7 @@ export default function HomePage() {
                         type="button"
                         onClick={() => void refreshLiveTimeoutStatus()}
                         disabled={liveTimeout.phase === 'CHECKING'}
-                        className="rounded-full border border-black bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-white disabled:opacity-60"
+                        className="rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-white disabled:opacity-60"
                       >
                         {liveTimeout.phase === 'CHECKING' ? 'Checking...' : 'Check Again'}
                       </button>
@@ -1107,13 +1118,13 @@ export default function HomePage() {
               {/* Right Column: Clean White Verdict Card with Dark Text Highlights Only */}
               <div className="space-y-4">
                 {loading && !result ? (
-                  <div className="rounded-2xl border border-black bg-white p-6 text-sm text-black/60">
+                  <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-sm text-black/60">
                     Checking the weather and your food...
                   </div>
                 ) : result && verdictInfo ? (
                   <>
                     {/* Clean White Box — Only Verdict Label + EN/HI Descriptions Have Dark Color Highlights */}
-                    <div className="rounded-2xl border border-black bg-white p-5 shadow-xs space-y-4">
+                    <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs space-y-4">
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <span
                           className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-extrabold ${verdictInfo.pillCls}`}
@@ -1121,14 +1132,14 @@ export default function HomePage() {
                           <VerdictIcon className="h-4 w-4 shrink-0" />
                           {verdictInfo.label}
                         </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-3 py-1 text-xs font-extrabold text-black">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-extrabold text-black">
                           <Clock className="h-3.5 w-3.5" />
                           {result.assessment.remainingSafeMinutes} min safe left
                         </span>
                       </div>
 
                       {/* Prominent Time Left + If No One Picks Up Strip */}
-                      <div className="grid grid-cols-2 gap-3 rounded-xl border border-black bg-white p-3 text-xs">
+                      <div className="grid grid-cols-2 gap-3 rounded-xl border border-neutral-200 bg-white p-3 text-xs">
                         <div>
                           <div className="text-black/60 font-semibold">Time Left</div>
                           <div className={`mt-0.5 text-lg font-black ${verdictInfo.textCls}`}>
@@ -1157,7 +1168,7 @@ export default function HomePage() {
                         <button
                           type="button"
                           onClick={() => playSummaryAudio()}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-white"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-white"
                         >
                           <Volume2 className="h-3.5 w-3.5" /> Listen
                         </button>
@@ -1166,11 +1177,11 @@ export default function HomePage() {
                       <p className="text-xs text-black/70">Checked just for you.</p>
                     {/* Policy Action Receipt — Always Shows Time Left & Timeout */}
                     {policyCheck && (
-                      <div className="rounded-2xl border border-black bg-white p-4 shadow-xs space-y-2">
+                      <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-xs space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span
                             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold text-white ${
-                              policyCheck.allowed ? 'bg-[#14532d]' : 'bg-[#7f1d1d]'
+                              policyCheck.allowed ? 'bg-neutral-950' : 'bg-neutral-900'
                             }`}
                           >
                             <ShieldAlert className="h-3.5 w-3.5" />
@@ -1180,14 +1191,14 @@ export default function HomePage() {
                             Time left: <strong>{policyCheck.remainingSafeMinutes} min</strong>
                           </span>
                         </div>
-                        <p className={`text-sm font-semibold ${policyCheck.allowed ? 'text-[#14532d]' : 'text-[#7f1d1d]'}`}>
+                        <p className={`text-sm font-semibold ${policyCheck.allowed ? 'text-black' : 'text-black'}`}>
                           {policyCheck.allowed ? 'You can go ahead.' : 'Please do not do this.'}
                         </p>
                         <div className="flex flex-wrap gap-1.5">
                           {policyCheck.policies.map((p) => (
                             <span
                               key={p}
-                              className="rounded-full border border-black bg-white px-2.5 py-0.5 text-xs font-semibold text-black"
+                              className="rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-black"
                             >
                               Safety
                             </span>
@@ -1198,8 +1209,8 @@ export default function HomePage() {
                     )}
 
                     {timeoutMsg && !policyCheck && (
-                      <div className="rounded-2xl border border-black bg-white p-4">
-                        <div className="text-sm font-extrabold text-[#14532d]">Time Is Up</div>
+                      <div className="rounded-2xl border border-neutral-200 bg-white p-4">
+                        <div className="text-sm font-extrabold text-black">Time Is Up</div>
                         <p className="mt-1 text-sm text-black">{timeoutMsg}</p>
                       </div>
                     )}
@@ -1233,13 +1244,13 @@ export default function HomePage() {
                   return (
                     <div
                       key={pol.id}
-                      className="rounded-2xl border border-black bg-white p-4 space-y-1.5"
+                      className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-1.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-sm font-extrabold text-black">{pol.title}</span>
                         <span
                           className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white ${
-                            isTriggered ? 'bg-[#7f1d1d]' : 'bg-[#14532d]'
+                            isTriggered ? 'bg-neutral-900' : 'bg-neutral-950'
                           }`}
                         >
                           {isTriggered ? 'STOP' : 'OK'}
@@ -1272,9 +1283,9 @@ export default function HomePage() {
             </div>
 
             <div className="grid gap-5 lg:grid-cols-3">
-              <div className="rounded-2xl border border-black bg-white p-5 space-y-3">
+              <div className="rounded-2xl border border-neutral-200 bg-white p-5 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-bold">
-                  <Recycle className="h-4 w-4 text-[#14532d]" />
+                  <Recycle className="h-4 w-4 text-black" />
                   Wear It Again
                 </div>
                 <div className="flex gap-1.5">
@@ -1303,7 +1314,7 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              <div className="rounded-2xl border border-black bg-white p-5 space-y-3">
+              <div className="rounded-2xl border border-neutral-200 bg-white p-5 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-bold">
                   <Compass className="h-4 w-4 text-black" />
                   What To Pack
@@ -1323,7 +1334,7 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              <div className="rounded-2xl border border-black bg-white p-5 space-y-3">
+              <div className="rounded-2xl border border-neutral-200 bg-white p-5 space-y-3">
                 <div className="flex items-center gap-2 text-sm font-bold">
                   <CloudFog className="h-4 w-4 text-black" />
                   Hotel Pickup
@@ -1354,10 +1365,10 @@ export default function HomePage() {
       </section>
 
       {/* Create a Winter Trip Section -> Syncs to Personal Space */}
-      <section className="rounded-3xl border border-black bg-white p-6 sm:p-8 shadow-sm space-y-5">
+      <section className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-3 py-1 text-xs font-semibold text-black">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-semibold text-black">
               <MapPin className="h-3.5 w-3.5 text-black" />
               Plan A Trip
             </span>
@@ -1370,7 +1381,7 @@ export default function HomePage() {
           </div>
           <Link
             href="/personal"
-            className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-4 py-2 text-xs font-bold text-black hover:bg-white"
+            className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-black hover:bg-white"
           >
             Open My Space <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
@@ -1378,14 +1389,14 @@ export default function HomePage() {
 
         <form
           onSubmit={handleCreateTrip}
-          className="grid gap-3 rounded-2xl border border-black bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 items-end"
+          className="grid gap-3 rounded-2xl border border-neutral-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 items-end"
         >
           <label className="text-xs font-bold text-black/70">
             Where
             <select
               value={tripCity}
               onChange={(e) => setTripCity(e.target.value as 'MANALI' | 'GORAKHPUR' | 'NEW_DELHI' | 'SHIMLA')}
-              className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
+              className="mt-1 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-black"
             >
               <option value="MANALI">Manali</option>
               <option value="GORAKHPUR">Gorakhpur</option>
@@ -1401,7 +1412,7 @@ export default function HomePage() {
               value={tripArrival}
               onChange={(e) => setTripArrival(e.target.value)}
               required
-              className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
+              className="mt-1 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-black"
             />
           </label>
 
@@ -1412,7 +1423,7 @@ export default function HomePage() {
               value={tripDeparture}
               onChange={(e) => setTripDeparture(e.target.value)}
               required
-              className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
+              className="mt-1 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-black"
             />
           </label>
 
@@ -1422,7 +1433,7 @@ export default function HomePage() {
               value={tripName}
               onChange={(e) => setTripName(e.target.value)}
               placeholder="e.g. Manali New Year Trip"
-              className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
+              className="mt-1 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-black"
             />
           </label>
 
@@ -1436,21 +1447,21 @@ export default function HomePage() {
         </form>
 
         {createdTripMsg && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black bg-white p-4">
-            <span className="inline-flex items-center gap-2 text-sm font-bold text-[#14532d]">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-4">
+            <span className="inline-flex items-center gap-2 text-sm font-bold text-black">
               <CheckCircle2 className="h-4 w-4 shrink-0" />
               {createdTripMsg}
             </span>
             <div className="flex gap-2">
               <Link
                 href={`/catalog?city=${encodeURIComponent(tripCity)}`}
-                className="rounded-full border border-black bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-white"
+                className="rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-white"
               >
                 Find Gear
               </Link>
               <Link
                 href="/personal"
-                className="inline-flex items-center gap-1 rounded-full bg-[#14532d] px-3.5 py-1.5 text-xs font-bold text-white"
+                className="inline-flex items-center gap-1 rounded-full bg-neutral-950 px-3.5 py-1.5 text-xs font-bold text-white"
               >
                 View in My Space <ArrowUpRight className="h-3.5 w-3.5" />
               </Link>
@@ -1466,13 +1477,13 @@ export default function HomePage() {
             Go Somewhere Cold
           </h2>
           <div className="flex flex-wrap gap-2">
-            <Link href="/catalog" className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-4 py-1.5 text-xs font-semibold text-black hover:bg-white">
+            <Link href="/catalog" className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-xs font-semibold text-black hover:bg-white">
               <ShoppingBag className="h-3.5 w-3.5" /> Winter Gear
             </Link>
-            <Link href="/family" className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-4 py-1.5 text-xs font-semibold text-black hover:bg-white">
+            <Link href="/family" className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-xs font-semibold text-black hover:bg-white">
               <Users className="h-3.5 w-3.5" /> Family Groups
             </Link>
-            <Link href="/fog-mode" className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-4 py-1.5 text-xs font-semibold text-black hover:bg-white">
+            <Link href="/fog-mode" className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-xs font-semibold text-black hover:bg-white">
               <AlertTriangle className="h-3.5 w-3.5" /> Fog Care
             </Link>
           </div>
@@ -1483,7 +1494,7 @@ export default function HomePage() {
             <Link
               key={dest.city}
               href={dest.href}
-              className="group overflow-hidden rounded-3xl border border-black bg-white shadow-sm transition hover:border-black hover:shadow-md"
+              className="group overflow-hidden rounded-3xl border border-neutral-200 bg-white shadow-sm transition hover:border-black hover:shadow-md"
             >
               <div
                 className="h-52 w-full bg-black bg-cover bg-center transition duration-500 group-hover:scale-[1.03]"

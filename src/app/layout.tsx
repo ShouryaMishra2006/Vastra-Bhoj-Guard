@@ -25,8 +25,9 @@ const notoSansDevanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: 'BhojGuard — Safe Food, Warm Clothes',
-  description: 'Keep food safe. Find warm clothes. Travel safe in winter fog.',
+  title: 'Vastra-Bhoj-Guard — Winter Food Safety, Circular Wear & Fog Companion',
+  description:
+    'Protect leftover wedding and travel food from spoilage, rent or pass on winter wear with hotel pickup, and travel safely through dense highway fog.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

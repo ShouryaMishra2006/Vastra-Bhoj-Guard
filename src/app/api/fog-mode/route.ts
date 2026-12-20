@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getServerSession } from '@/server/auth/session';
+import { resolveFogWsUrl } from '@/server/config/deployed-runtime';
 import { DomainError } from '@/server/domain/errors';
 import { fetchLiveCorridorVisibility } from '@/server/live/open-meteo';
 import { publishSqsMessage } from '@/server/repositories/aws-clients';
@@ -75,7 +76,7 @@ export async function GET(req: Request) {
     userOrders,
     awaitingZoneOrders,
     dataSource: liveCorridor.dataSource,
-    wsEndpoint: process.env.NEXT_PUBLIC_FOG_WS_URL || null,
+    wsEndpoint: resolveFogWsUrl(),
   });
 }
 

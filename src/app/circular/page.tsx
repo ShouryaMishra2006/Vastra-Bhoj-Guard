@@ -1,7 +1,5 @@
 'use client';
 
-import { SnowmanGuide } from '@/components/ambient/SnowmanGuide';
-
 import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, CheckCircle2, Eye, Recycle, ShieldAlert, Upload } from 'lucide-react';
 import type { ActiveZoneOrder, GearInventoryUnit } from '@/server/domain/types';
@@ -234,28 +232,27 @@ export default function CircularPage() {
   return (
     <div className="space-y-8 pb-12">
       {/* Header */}
-      <section className="rounded-3xl border border-black bg-white p-6 sm:p-8 shadow-sm space-y-4">
+      <section className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm space-y-4 animate-fade-up">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <SnowmanGuide mood="dress" className="h-24 w-24 shrink-0" />
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-3 py-1 text-xs font-semibold text-black">
-              <Recycle className="h-3.5 w-3.5 text-[#14532d]" />
-              Wear it again. Pass it on.
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-semibold text-neutral-800">
+              <Recycle className="h-3.5 w-3.5 text-black" />
+              Circular Winter Wear · Hotel Pickup
             </span>
-            <h1 className="text-3xl font-extrabold tracking-tight text-black sm:text-4xl">
-              Wear &amp; Pass On
+            <h1 className="font-display text-3xl font-bold tracking-tight text-black sm:text-4xl">
+              Wear &amp; Pass It On
             </h1>
-            <p className="max-w-2xl text-sm text-black/70">
-              Send a photo of your coat. See what it is worth. Or rent warm gear and return it at your hotel.
+            <p className="max-w-2xl text-sm leading-relaxed text-neutral-600">
+              Upload a photo of your winter coat for a transparent 5-point condition check and fair trade-in credit, or rent sanitized destination gear with ₹30–₹40 hotel return pickup before departure.
             </p>
           </div>
 
-          <label className="text-xs font-bold text-black/70">
-            City
+          <label className="text-xs font-semibold text-neutral-600">
+            Destination City
             <select
               value={cityZone}
               onChange={(e) => setCityZone(e.target.value as 'MANALI' | 'GORAKHPUR' | 'NEW_DELHI')}
-              className="mt-1 block rounded-full border border-black bg-white px-4 py-2 text-xs font-bold text-black"
+              className="mt-1 block rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-black focus:border-black focus:outline-none"
             >
               <option value="MANALI">Manali</option>
               <option value="GORAKHPUR">Gorakhpur</option>
@@ -265,7 +262,7 @@ export default function CircularPage() {
         </div>
 
         {feedback && (
-          <div className="rounded-2xl border border-black bg-white p-4 text-sm font-bold text-[#14532d]">
+          <div className="rounded-2xl border border-neutral-900 bg-neutral-950 p-4 text-sm font-medium text-white">
             {feedback}
           </div>
         )}
@@ -273,13 +270,13 @@ export default function CircularPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* 1. Auditable 5-Point Visual Inspection + Trade-In Estimator */}
-        <section className="space-y-5 rounded-3xl border border-black bg-white p-6 shadow-sm">
+        <section className="card-elevated space-y-5 rounded-3xl p-6 animate-fade-up stagger-1">
           <div>
-            <h2 className="text-xl font-extrabold text-black">
-              1. What Is Your Coat Worth?
+            <h2 className="font-display text-xl font-bold text-black">
+              1. Estimate Your Coat&apos;s Trade-In Value
             </h2>
-            <p className="mt-1 text-xs text-black/70">
-              We look at five things we can see. We tell you a fair, then you check in store.
+            <p className="mt-1 text-xs text-neutral-600">
+              Review five visible condition points to get a fair provisional credit, finalized at store drop-off.
             </p>
           </div>
 
@@ -289,7 +286,7 @@ export default function CircularPage() {
               <select
                 value={fabricType}
                 onChange={(e) => setFabricType(e.target.value as typeof fabricType)}
-                className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
+                className="mt-1 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-black"
               >
                 <option value="DOWN_800">Warm down</option>
                 <option value="HARDSHELL_GORE">Raincoat</option>
@@ -306,7 +303,7 @@ export default function CircularPage() {
                 min={0}
                 max={60}
                 onChange={(e) => setMonthsUsed(Number(e.target.value))}
-                className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
+                className="mt-1 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-black"
               />
             </label>
             <label className="text-xs font-bold text-black/70">
@@ -316,7 +313,7 @@ export default function CircularPage() {
                 value={originalPriceInr}
                 min={400}
                 onChange={(e) => setOriginalPriceInr(Number(e.target.value))}
-                className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
+                className="mt-1 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-black"
               />
             </label>
           </div>
@@ -349,7 +346,7 @@ export default function CircularPage() {
           </label>
 
           {/* Auditable 5-Check Defect Checklist */}
-          <div className="rounded-2xl border border-black bg-white p-4 space-y-2.5">
+          <div className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-2.5">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-black">
                 <Eye className="h-3.5 w-3.5" /> Five Quick Checks
@@ -358,8 +355,8 @@ export default function CircularPage() {
                 <span
                   className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white ${
                     inspection.conditionGrade === 'REJECTED_NON_GARMENT'
-                      ? 'bg-[#7f1d1d]'
-                      : 'bg-[#14532d]'
+                      ? 'bg-neutral-900'
+                      : 'bg-neutral-950'
                   }`}
                 >
                   {inspection.conditionGrade.replace(/_/g, ' ')} ({Math.round(inspection.inspectionScore * 100)}%)
@@ -379,7 +376,7 @@ export default function CircularPage() {
               ).map((item) => (
                 <label
                   key={item.key}
-                  className="flex items-center gap-2 rounded-xl border border-black bg-white px-3 py-2 cursor-pointer"
+                  className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2 cursor-pointer"
                 >
                   <input
                     type="checkbox"
@@ -403,9 +400,9 @@ export default function CircularPage() {
           </button>
 
           {valuation && (
-            <div className="space-y-3 rounded-2xl border border-black bg-white p-4">
+            <div className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="rounded-full bg-[#14532d] px-3 py-1 text-xs font-extrabold text-white">
+                <span className="rounded-full bg-neutral-950 px-3 py-1 text-xs font-extrabold text-white">
                   Provisional Trade-In Credit: ₹{valuation.degradedTradeInValueInr}
                 </span>
                 <span className="text-xs font-bold text-black/70">
@@ -425,7 +422,7 @@ export default function CircularPage() {
               </div>
 
               {/* Nearest 3 Benchmark Cases for Full Auditability */}
-              <div className="rounded-xl border border-black bg-white p-3 text-[11px] space-y-1">
+              <div className="rounded-xl border border-neutral-200 bg-white p-3 text-[11px] space-y-1">
                 <div className="font-bold text-black">
                   Grounded in 3 Nearest Benchmark Cases (ISO 12947 / Worn Wear / Decathlon Tiers):
                 </div>
@@ -447,7 +444,7 @@ export default function CircularPage() {
                 {upgradeOptions.map(({ unit, upgradeCheck }) => (
                   <div
                     key={unit.unitId}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-black bg-white p-3 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-white p-3 text-xs"
                   >
                     <div>
                       <div className="font-bold text-black">
@@ -455,7 +452,7 @@ export default function CircularPage() {
                       </div>
                       <div
                         className={`font-semibold ${
-                          upgradeCheck.allowed ? 'text-[#14532d]' : 'text-[#7f1d1d]'
+                          upgradeCheck.allowed ? 'text-black' : 'text-neutral-700'
                         }`}
                       >
                         {upgradeCheck.allowed
@@ -479,7 +476,7 @@ export default function CircularPage() {
         </section>
 
         {/* 2. Destination Circular Rentals & Hotel Returns */}
-        <section className="space-y-5 rounded-3xl border border-black bg-white p-6 shadow-sm">
+        <section className="space-y-5 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm">
           <div>
             <h2 className="text-xl font-extrabold text-black">
               2. {cityZone.replace('_', ' ')} Circular Rentals &amp; Hotel Return
@@ -491,14 +488,14 @@ export default function CircularPage() {
 
           <div className="space-y-3">
             {units.length === 0 ? (
-              <div className="rounded-2xl border border-black bg-white p-4 text-xs text-black/70">
+              <div className="rounded-2xl border border-neutral-200 bg-white p-4 text-xs text-black/70">
                 All circular units in {cityZone.replace('_', ' ')} are currently rented out. Switch cities or check back soon.
               </div>
             ) : (
               units.map((u) => (
                 <div
                   key={u.unitId}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black bg-white p-4"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-4"
                 >
                   <div>
                     <div className="font-extrabold text-black text-sm">{u.title}</div>
@@ -526,7 +523,7 @@ export default function CircularPage() {
               orders.map((ord) => (
                 <div
                   key={ord.orderId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black bg-white p-3.5 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 bg-white p-3.5 text-xs"
                 >
                   <div>
                     <div className="font-bold text-black">
@@ -540,12 +537,12 @@ export default function CircularPage() {
                     <button
                       type="button"
                       onClick={() => void returnOrder(ord)}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#14532d] px-3.5 py-1.5 font-bold text-white hover:opacity-90"
+                      className="inline-flex items-center gap-1 rounded-full bg-neutral-950 px-3.5 py-1.5 font-bold text-white hover:opacity-90"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" /> Return at Hotel (-₹{ord.sanitizationFeeInr})
                     </button>
                   ) : (
-                    <span className="inline-flex items-center gap-1 font-bold text-[#14532d]">
+                    <span className="inline-flex items-center gap-1 font-bold text-black">
                       <ShieldAlert className="h-3.5 w-3.5" /> Returned &amp; Retained
                     </span>
                   )}

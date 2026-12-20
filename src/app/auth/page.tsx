@@ -1,29 +1,29 @@
 'use client';
 
-import { SnowmanGuide } from '@/components/ambient/SnowmanGuide';
-
 import React, { useEffect, useState } from 'react';
 import { KeyRound, LogIn, LogOut, ShieldCheck, UserPlus } from 'lucide-react';
-import type { UserSession } from '@/server/domain/types';
+
+interface SessionInfo {
+  userSub: string;
+  email: string;
+  name: string;
+}
 
 export default function AuthPage() {
-  const [session, setSession] = useState<UserSession | null>(null);
+  const [session, setSession] = useState<SessionInfo | null>(null);
   const [mode, setMode] = useState<'SIGN_IN' | 'SIGN_UP' | 'VERIFY_OTP'>('SIGN_IN');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('aarav@fogshield.in');
-  const [password, setPassword] = useState('FogShield@2026');
+  const [password, setPassword] = useState('WinterSafe#2026');
   const [otpCode, setOtpCode] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function refreshSession() {
-    const res = await fetch('/api/auth');
-    const data = await res.json();
-    setSession(data.session ?? null);
-  }
-
   useEffect(() => {
-    refreshSession();
+    fetch('/api/auth')
+      .then((r) => r.json())
+      .then((d) => setSession(d.session ?? null))
+      .catch(() => undefined);
   }, []);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -45,22 +45,19 @@ export default function AuthPage() {
     });
     const data = await res.json();
     if (!res.ok) {
-      setError(data.error || 'Authentication failed');
+      setError(data.error || 'Could not sign in. Please check your details.');
       return;
     }
 
     if (mode === 'SIGN_UP') {
       setMode('VERIFY_OTP');
-      setMessage(
-        data.devOtpPreview
-          ? `We sent you a code.`
-          : 'Check your email for the code.',
-      );
+      setMessage('Check your email for the 6-digit verification code.');
+      if (data.devOtpPreview) setOtpCode(data.devOtpPreview);
       return;
     }
 
-    setSession(data.session);
-    setMessage('Signed in securely with same-origin HttpOnly session cookie.');
+    setSession(data.session ?? null);
+    setMessage('Welcome back to Vastra-Bhoj-Guard.');
   }
 
   async function handleGoogleSignIn() {
@@ -68,17 +65,15 @@ export default function AuthPage() {
     const res = await fetch('/api/auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'GOOGLE_OAUTH_SIGNIN', email, name: name || 'Aarav Verma (Google)' }),
+      body: JSON.stringify({ action: 'GOOGLE_OAUTH_SIGNIN', email, name: name || 'Aarav Verma' }),
     });
     const data = await res.json();
     if (data.redirectUrl) {
       window.location.href = data.redirectUrl;
       return;
     }
-    if (data.session) {
-      setSession(data.session);
-      setMessage('Signed in via Google OAuth 2.0 federated session.');
-    }
+    setSession(data.session ?? null);
+    setMessage('Signed in with Google.');
   }
 
   async function handleSignOut() {
@@ -88,127 +83,138 @@ export default function AuthPage() {
       body: JSON.stringify({ action: 'SIGN_OUT' }),
     });
     setSession(null);
-    setMessage('Signed out and cleared same-origin session cookie.');
+    setMessage('You have been signed out.');
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-6">
-      <div className="rounded-2xl border p-6 shadow-sm" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}>
-        <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <ShieldCheck className="h-6 w-6 text-black" />
-            <h1 className="text-2xl font-black">Welcome</h1>
+    <div className="mx-auto max-w-lg py-4 animate-fade-up">
+      <div className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-neutral-950 text-white">
+            <ShieldCheck className="h-5 w-5" />
+          </span>
+          <div>
+            <h1 className="font-display text-2xl font-bold text-black">Sign In to Vastra-Bhoj-Guard</h1>
+            <p className="text-xs text-neutral-500">
+              Sync your trips, family groups, and winter rentals across devices.
+            </p>
           </div>
-          <SnowmanGuide mood="help" className="h-16 w-16 shrink-0" />
         </div>
-        <p className="mt-1 text-sm opacity-80">
-          Just your name, email and password. We send a short code to your email.
-        </p>
 
         {session ? (
-          <div className="mt-6 space-y-4 rounded-xl border border-black bg-white p-4 text-black">
-            <div className="font-bold">Active Authenticated Session</div>
-            <div className="text-sm">Name: {session.name}</div>
-            <div className="text-sm">Email: {session.email}</div>
-            <div className="text-xs font-mono">Sub: {session.userSub}</div>
+          <div className="mt-6 space-y-4 rounded-2xl border border-neutral-200 bg-neutral-50 p-5 text-black">
+            <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+              Signed In
+            </div>
+            <div className="text-base font-bold">{session.name}</div>
+            <div className="text-sm text-neutral-600">{session.email}</div>
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex items-center gap-2 rounded-xl bg-black px-4 py-2 text-sm font-bold text-white"
+              className="btn-press inline-flex items-center gap-2 rounded-full bg-neutral-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-neutral-800"
             >
               <LogOut className="h-4 w-4" /> Sign Out
             </button>
           </div>
         ) : (
           <>
-            <div className="mt-5 flex gap-2">
-              <button
-                type="button"
-                onClick={() => setMode('SIGN_IN')}
-                className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ${mode === 'SIGN_IN' ? 'bg-black text-white' : 'bg-white text-black'}`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('SIGN_UP')}
-                className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ${mode === 'SIGN_UP' ? 'bg-black text-white' : 'bg-white text-black'}`}
-              >
-                Create Account
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('VERIFY_OTP')}
-                className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ${mode === 'VERIFY_OTP' ? 'bg-black text-white' : 'bg-white text-black'}`}
-              >
-                Email Code
-              </button>
+            <div className="mt-6 grid grid-cols-3 gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 p-1">
+              {(
+                [
+                  { id: 'SIGN_IN', label: 'Sign In' },
+                  { id: 'SIGN_UP', label: 'Create Account' },
+                  { id: 'VERIFY_OTP', label: 'Email Code' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setMode(tab.id)}
+                  className={`btn-press rounded-full px-3 py-2 text-xs font-semibold ${
+                    mode === tab.id
+                      ? 'bg-neutral-950 text-white'
+                      : 'text-neutral-700 hover:text-black'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
               {mode === 'SIGN_UP' && (
-                <label className="block text-sm font-semibold">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-600">
                   Full Name
                   <input
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g., Ramesh Verma"
-                    className="mt-1 w-full rounded-xl border px-3 py-2"
+                    className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-normal text-black focus:border-black focus:outline-none"
                   />
                 </label>
               )}
 
-              <label className="block text-sm font-semibold">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-600">
                 Email Address
                 <input
                   required
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="mt-1 w-full rounded-xl border px-3 py-2"
+                  className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-normal text-black focus:border-black focus:outline-none"
                 />
               </label>
 
               {mode !== 'VERIFY_OTP' ? (
-                <label className="block text-sm font-semibold">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-600">
                   Password
                   <input
                     required
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="mt-1 w-full rounded-xl border px-3 py-2"
+                    className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 text-sm font-normal text-black focus:border-black focus:outline-none"
                   />
                 </label>
               ) : (
-                <label className="block text-sm font-semibold">
-                  Your Email Code
+                <label className="block text-xs font-semibold uppercase tracking-wider text-neutral-600">
+                  Verification Code
                   <input
                     required
                     maxLength={6}
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value)}
                     placeholder="123456"
-                    className="mt-1 w-full rounded-xl border px-3 py-2 font-mono tracking-widest"
+                    className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-white px-3.5 py-2.5 font-mono text-sm tracking-widest text-black focus:border-black focus:outline-none"
                   />
                 </label>
               )}
 
               <button
                 type="submit"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-black px-4 py-3 font-bold text-white hover:opacity-80"
+                className="btn-press inline-flex w-full items-center justify-center gap-2 rounded-full bg-neutral-950 px-5 py-3 text-sm font-semibold text-white hover:bg-neutral-800"
               >
-                {mode === 'SIGN_UP' ? <UserPlus className="h-4 w-4" /> : mode === 'VERIFY_OTP' ? <KeyRound className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
-                {mode === 'SIGN_UP' ? 'Sign Up & Send Email Code' : mode === 'VERIFY_OTP' ? 'Verify Email Code' : 'Sign In'}
+                {mode === 'SIGN_UP' ? (
+                  <UserPlus className="h-4 w-4" />
+                ) : mode === 'VERIFY_OTP' ? (
+                  <KeyRound className="h-4 w-4" />
+                ) : (
+                  <LogIn className="h-4 w-4" />
+                )}
+                {mode === 'SIGN_UP'
+                  ? 'Create Account & Send Code'
+                  : mode === 'VERIFY_OTP'
+                    ? 'Verify Code'
+                    : 'Sign In'}
               </button>
             </form>
 
-            <div className="mt-4 border-t pt-4">
+            <div className="mt-5 border-t border-neutral-200 pt-5">
               <button
                 type="button"
                 onClick={handleGoogleSignIn}
-                className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-black hover:bg-white"
+                className="btn-press w-full rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold text-neutral-900 hover:border-black"
               >
                 Continue with Google
               </button>
@@ -216,8 +222,16 @@ export default function AuthPage() {
           </>
         )}
 
-        {message && <div className="mt-4 rounded-xl border border-black bg-white p-3 text-sm font-semibold text-black">{message}</div>}
-        {error && <div className="mt-4 rounded-xl border border-black bg-white p-3 text-sm font-semibold text-[#7f1d1d]">{error}</div>}
+        {message && (
+          <div className="mt-4 rounded-xl border border-neutral-900 bg-neutral-950 p-3.5 text-sm font-medium text-white">
+            {message}
+          </div>
+        )}
+        {error && (
+          <div className="mt-4 rounded-xl border border-black bg-neutral-100 p-3.5 text-sm font-semibold text-black">
+            {error}
+          </div>
+        )}
       </div>
     </div>
   );

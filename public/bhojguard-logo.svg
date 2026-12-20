@@ -1,32 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 230" fill="none" stroke="#000000" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="BhojGuard shield">
-  <path d="M100 8 L184 38 V104 C184 158 145 196 100 220 C55 196 16 158 16 104 V38 Z" fill="#ffffff"/>
-  <path d="M100 19 L172 45 V104 C172 150 139 184 100 207 C61 184 28 150 28 104 V45 Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 230" fill="none" stroke="#0a0a0a" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Vastra-Bhoj-Guard shield emblem">
+  <!-- Outer and inner shield -->
+  <path d="M100 10 L182 40 V106 C182 158 144 195 100 218 C56 195 18 158 18 106 V40 Z" fill="#ffffff"/>
+  <path d="M100 23 L169 49 V106 C169 150 137 183 100 204 C63 183 31 150 31 106 V49 Z" stroke-width="3.5"/>
 
-  <!-- wheat -->
-  <path d="M100 47 V92"/>
-  <path d="M100 57 C91 53 87 47 87 40 C96 40 100 47 100 57 Z" fill="#ffffff"/>
-  <path d="M100 57 C109 53 113 47 113 40 C104 40 100 47 100 57 Z" fill="#ffffff"/>
-  <path d="M100 70 C91 66 87 60 87 53 C96 53 100 60 100 70 Z" fill="#ffffff"/>
-  <path d="M100 70 C109 66 113 60 113 53 C104 53 100 60 100 70 Z" fill="#ffffff"/>
+  <!-- Wheat stalk (harvest & nourishment) -->
+  <path d="M74 52 V128"/>
+  <path d="M74 66 C63 62 58 55 58 47 C68 47 74 55 74 66 Z" fill="#0a0a0a"/>
+  <path d="M74 66 C85 62 90 55 90 47 C80 47 74 55 74 66 Z" fill="#0a0a0a"/>
+  <path d="M74 86 C63 82 58 75 58 67 C68 67 74 75 74 86 Z" fill="#0a0a0a"/>
+  <path d="M74 86 C85 82 90 75 90 67 C80 67 74 75 74 86 Z" fill="#0a0a0a"/>
+  <path d="M74 106 C63 102 58 95 58 87 C68 87 74 95 74 106 Z" fill="#0a0a0a"/>
+  <path d="M74 106 C85 102 90 95 90 87 C80 87 74 95 74 106 Z" fill="#0a0a0a"/>
 
-  <!-- warm bowl -->
-  <path d="M123 72 C117 66 129 61 123 54"/>
-  <path d="M139 72 C133 66 145 61 139 54"/>
-  <path d="M114 82 H156 C156 100 146 111 135 111 C124 111 114 100 114 82 Z" fill="#ffffff"/>
-  <path d="M110 82 H160"/>
+  <!-- Warm steaming bowl (Bhoj) -->
+  <path d="M117 74 C112 67 123 61 117 53" stroke-width="4"/>
+  <path d="M135 74 C130 67 141 61 135 53" stroke-width="4"/>
+  <path d="M104 88 H148 C148 110 138 122 126 122 C114 122 104 110 104 88 Z" fill="#0a0a0a"/>
+  <path d="M99 88 H153"/>
 
-  <!-- snowman -->
-  <circle cx="100" cy="138" r="13" fill="#ffffff"/>
-  <circle cx="100" cy="165" r="18" fill="#ffffff"/>
-  <path d="M83 129 H117 L112 123 H88 Z" fill="#ffffff"/>
-  <path d="M87 160 H113"/>
-  <path d="M82 160 L64 151 M118 160 L136 151"/>
-  <circle cx="96" cy="136" r="1.8" fill="#000000" stroke="none"/>
-  <circle cx="104" cy="136" r="1.8" fill="#000000" stroke="none"/>
-  <path d="M100 139 L110 141 L100 143 Z" fill="#000000" stroke="none"/>
-  <path d="M92 147 C96 151 104 151 108 147"/>
-
-  <!-- winter knit pattern -->
-  <path d="M30 104 L43 117 L30 130 L43 143 L30 156"/>
-  <path d="M170 104 L157 117 L170 130 L157 143 L170 156"/>
+  <!-- Woven winter chevron (Vastra) -->
+  <path d="M56 150 L78 136 L100 150 L122 136 L144 150" stroke-width="4.5"/>
+  <path d="M68 168 L100 150 L132 168" stroke-width="4"/>
 </svg>

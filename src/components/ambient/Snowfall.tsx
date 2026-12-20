@@ -1,12 +1,16 @@
-const FLAKES = Array.from({ length: 46 }, (_, i) => ({
-  left: (i * 37) % 100,
-  delay: (i % 11) * -1.7,
-  duration: 9 + (i % 7) * 1.6,
-  size: 3 + (i % 5),
-  drift: (i % 9) - 4,
-}));
+const FLAKES = Array.from({ length: 42 }, (_, i) => {
+  const layer = i % 3; // 0 = far, 1 = mid, 2 = near
+  return {
+    left: (i * 37 + 11) % 100,
+    delay: (i % 12) * -1.8,
+    duration: layer === 0 ? 18 + (i % 5) * 2 : layer === 1 ? 13 + (i % 4) * 1.5 : 9 + (i % 4) * 1.2,
+    size: layer === 0 ? 2 : layer === 1 ? 3 : 4,
+    opacity: layer === 0 ? 0.06 : layer === 1 ? 0.09 : 0.13,
+    drift: ((i % 7) - 3) * (layer === 2 ? 16 : 10),
+  };
+});
 
-/** Quiet falling snow behind every page. No text, no interaction. */
+/** Subtle 3-layer monochrome snowfall behind every page. */
 export function Snowfall() {
   return (
     <div className="snowfall" aria-hidden="true">
@@ -21,7 +25,8 @@ export function Snowfall() {
               animationDuration: `${flake.duration}s`,
               width: `${flake.size}px`,
               height: `${flake.size}px`,
-              '--drift': `${flake.drift * 14}px`,
+              opacity: flake.opacity,
+              '--drift': `${flake.drift}px`,
             } as React.CSSProperties
           }
         />
