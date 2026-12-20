@@ -147,7 +147,7 @@ function CatalogContent() {
 
         {/* Filter Bar */}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <label className="text-xs font-bold text-black/70">
+          <label className="text-xs font-bold text-neutral-600">
             Look By
             <select
               value={mode}
@@ -159,7 +159,7 @@ function CatalogContent() {
             </select>
           </label>
 
-          <label className="text-xs font-bold text-black/70">
+          <label className="text-xs font-bold text-neutral-600">
             City
             <select
               value={cityId}
@@ -176,7 +176,7 @@ function CatalogContent() {
             </select>
           </label>
 
-          <label className="text-xs font-bold text-black/70">
+          <label className="text-xs font-bold text-neutral-600">
             Weather Type
             <select
               value={climate}
@@ -189,7 +189,7 @@ function CatalogContent() {
             </select>
           </label>
 
-          <label className="text-xs font-bold text-black/70">
+          <label className="text-xs font-bold text-neutral-600">
             Age
             <select
               value={ageGroup}
@@ -203,7 +203,7 @@ function CatalogContent() {
             </select>
           </label>
 
-          <label className="text-xs font-bold text-black/70">
+          <label className="text-xs font-bold text-neutral-600">
             Up To: ₹{maxPrice}
             <input
               type="range"
@@ -244,7 +244,7 @@ function CatalogContent() {
                 setKeyword('');
                 void fetchCatalog('');
               }}
-              className="rounded-full border border-neutral-200 bg-white px-4 py-2.5 text-xs font-bold text-black hover:bg-white"
+              className="rounded-full border border-neutral-200 bg-white px-4 py-2.5 text-xs font-bold text-black hover:bg-neutral-100"
             >
               Clear
             </button>
@@ -275,24 +275,23 @@ function CatalogContent() {
           return (
             <div
               key={item.itemId}
-              className={`group flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-xs transition ${
-                isHighlighted
-                  ? 'border-neutral-950 ring-2 ring-black'
-                  : 'border-black hover:border-black'
+              className={`card-elevated group flex flex-col justify-between overflow-hidden rounded-3xl ${
+                isHighlighted ? 'border-neutral-950 ring-2 ring-black' : ''
               }`}
             >
               <div>
-                <div
-                  className="h-44 w-full bg-neutral-200 bg-cover bg-center transition duration-500 group-hover:scale-[1.03]"
-                  style={{
-                    backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.35) 100%), url("${imgUrl}")`,
-                  }}
-                >
-                  <div className="flex h-full items-start justify-between p-3">
-                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-black">
+                <div className="relative h-44 w-full overflow-hidden bg-neutral-200">
+                  <div
+                    className="winter-photo absolute inset-0 bg-cover bg-center"
+                    style={{
+                      backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.45) 100%), url("${imgUrl}")`,
+                    }}
+                  />
+                  <div className="relative flex h-full items-start justify-between p-3">
+                    <span className="font-grotesk rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-black">
                       {item.category.replace('_', ' ')}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-black/85 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    <span className="font-mono-tech inline-flex items-center gap-1 rounded-full bg-black/85 px-2.5 py-0.5 text-[11px] font-bold text-white">
                       <Star className="h-3 w-3 fill-white text-white" /> {item.rating.toFixed(1)}
                     </span>
                   </div>
@@ -300,7 +299,7 @@ function CatalogContent() {
 
                 <div className="p-5 space-y-2">
                   <h2 className="text-base font-extrabold text-black">{item.title}</h2>
-                  <p className="text-xs leading-relaxed text-black/70">{item.description}</p>
+                  <p className="text-xs leading-relaxed text-neutral-600">{item.description}</p>
                   <div className="text-[11px] font-semibold text-black/60">
                     {item.weightGrams}g · {item.cityId ? item.cityId.replace('_', ' ') : 'All Cities'}
                   </div>
@@ -322,7 +321,7 @@ function CatalogContent() {
                   type="button"
                   disabled={bookingBusy !== null}
                   onClick={() => void bookItem(item, 'BUY')}
-                  className="flex-1 rounded-full border border-neutral-950 bg-white px-3.5 py-2 text-xs font-bold text-black hover:bg-white disabled:opacity-60"
+                  className="flex-1 rounded-full border border-neutral-950 bg-white px-3.5 py-2 text-xs font-bold text-black hover:bg-neutral-100 disabled:opacity-60"
                 >
                   {bookingBusy === `${item.itemId}:BUY` ? 'Booking...' : `Buy ₹${item.priceInr}`}
                 </button>
@@ -339,7 +338,7 @@ function CatalogContent() {
             <h2 className="text-xl font-extrabold text-black">
               Recent Traveler Reviews for {cityId.replace('_', ' ')}
             </h2>
-            <p className="text-xs text-black/70">
+            <p className="text-xs text-neutral-600">
               Verified post-trip ratings and comments shared by travelers who rented or bought gear for {cityId.replace('_', ' ')}.
             </p>
           </div>

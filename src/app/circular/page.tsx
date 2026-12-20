@@ -231,41 +231,51 @@ export default function CircularPage() {
 
   return (
     <div className="space-y-8 pb-12">
-      {/* Header */}
-      <section className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm space-y-4 animate-fade-up">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-semibold text-neutral-800">
-              <Recycle className="h-3.5 w-3.5 text-black" />
-              Circular Winter Wear · Hotel Pickup
-            </span>
-            <h1 className="font-display text-3xl font-bold tracking-tight text-black sm:text-4xl">
-              Wear &amp; Pass It On
-            </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-neutral-600">
-              Upload a photo of your winter coat for a transparent 5-point condition check and fair trade-in credit, or rent sanitized destination gear with ₹30–₹40 hotel return pickup before departure.
-            </p>
+      {/* Header with monochrome winter mountain texture */}
+      <section className="relative overflow-hidden rounded-3xl bg-neutral-950 text-white shadow-lg animate-fade-up">
+        <div
+          aria-hidden="true"
+          className="winter-photo pointer-events-none absolute inset-0 bg-cover bg-center opacity-35"
+          style={{
+            backgroundImage:
+              'url("https://images.unsplash.com/photo-1517299321609-52687d1bc55a?auto=format&fit=crop&w=1600&q=80")',
+          }}
+        />
+        <div className="relative p-6 sm:p-8 space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-2">
+              <span className="font-grotesk inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/60 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white backdrop-blur-sm">
+                <Recycle className="h-3.5 w-3.5" />
+                Circular Winter Wear · Hotel Pickup
+              </span>
+              <h1 className="font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
+                Wear &amp; <span className="font-display-italic font-normal">Pass It On</span>
+              </h1>
+              <p className="max-w-2xl text-sm leading-relaxed text-neutral-200">
+                Upload a photo of your winter coat for a transparent 5-point condition check and fair trade-in credit, or rent sanitized destination gear with ₹30–₹40 hotel return pickup before departure.
+              </p>
+            </div>
+
+            <label className="font-grotesk text-xs font-semibold text-neutral-200">
+              Destination City
+              <select
+                value={cityZone}
+                onChange={(e) => setCityZone(e.target.value as 'MANALI' | 'GORAKHPUR' | 'NEW_DELHI')}
+                className="mt-1 block rounded-full border border-white/25 bg-white px-4 py-2 text-xs font-semibold text-black focus:border-white focus:outline-none"
+              >
+                <option value="MANALI">Manali</option>
+                <option value="GORAKHPUR">Gorakhpur</option>
+                <option value="NEW_DELHI">New Delhi</option>
+              </select>
+            </label>
           </div>
 
-          <label className="text-xs font-semibold text-neutral-600">
-            Destination City
-            <select
-              value={cityZone}
-              onChange={(e) => setCityZone(e.target.value as 'MANALI' | 'GORAKHPUR' | 'NEW_DELHI')}
-              className="mt-1 block rounded-full border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-black focus:border-black focus:outline-none"
-            >
-              <option value="MANALI">Manali</option>
-              <option value="GORAKHPUR">Gorakhpur</option>
-              <option value="NEW_DELHI">New Delhi</option>
-            </select>
-          </label>
+          {feedback && (
+            <div className="rounded-2xl border border-white/25 bg-white p-4 text-sm font-semibold text-black">
+              {feedback}
+            </div>
+          )}
         </div>
-
-        {feedback && (
-          <div className="rounded-2xl border border-neutral-900 bg-neutral-950 p-4 text-sm font-medium text-white">
-            {feedback}
-          </div>
-        )}
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -281,7 +291,7 @@ export default function CircularPage() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <label className="text-xs font-bold text-black/70">
+            <label className="text-xs font-bold text-neutral-600">
               Fabric
               <select
                 value={fabricType}
@@ -295,7 +305,7 @@ export default function CircularPage() {
                 <option value="THERMAL_FLEECE">Fleece</option>
               </select>
             </label>
-            <label className="text-xs font-bold text-black/70">
+            <label className="text-xs font-bold text-neutral-600">
               How old (months)
               <input
                 type="number"
@@ -306,7 +316,7 @@ export default function CircularPage() {
                 className="mt-1 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-black"
               />
             </label>
-            <label className="text-xs font-bold text-black/70">
+            <label className="text-xs font-bold text-neutral-600">
               What it cost (₹)
               <input
                 type="number"
@@ -318,7 +328,7 @@ export default function CircularPage() {
             </label>
           </div>
 
-          <label className="block text-xs font-bold text-black/70">
+          <label className="block text-xs font-bold text-neutral-600">
             Trips taken: {tripCount}
             <input
               type="range"
@@ -388,7 +398,7 @@ export default function CircularPage() {
                 </label>
               ))}
             </div>
-            {inspection && <p className="text-[11px] font-medium text-black/70">{inspection.summary}</p>}
+            {inspection && <p className="text-[11px] font-medium text-neutral-600">{inspection.summary}</p>}
           </div>
 
           <button
@@ -405,7 +415,7 @@ export default function CircularPage() {
                 <span className="rounded-full bg-neutral-950 px-3 py-1 text-xs font-extrabold text-white">
                   Provisional Trade-In Credit: ₹{valuation.degradedTradeInValueInr}
                 </span>
-                <span className="text-xs font-bold text-black/70">
+                <span className="text-xs font-bold text-neutral-600">
                   Uncertainty: ±₹{Math.round(originalPriceInr * 0.04)} (Finalized at store check)
                 </span>
               </div>
@@ -421,24 +431,29 @@ export default function CircularPage() {
                 </div>
               </div>
 
-              {/* Nearest 3 Benchmark Cases for Full Auditability */}
-              <div className="rounded-xl border border-neutral-200 bg-white p-3 text-[11px] space-y-1">
-                <div className="font-bold text-black">
-                  Grounded in 3 Nearest Benchmark Cases (ISO 12947 / Worn Wear / Decathlon Tiers):
-                </div>
-                {valuation.topMatches.map((m) => (
-                  <div key={m.caseId} className="flex justify-between text-black">
-                    <span>{m.caseId}</span>
-                    <span>
-                      Similarity {(m.similarity * 100).toFixed(0)}% · Observed Wear{' '}
-                      {(m.observedDegradationRatio * 100).toFixed(1)}%
-                    </span>
+              {/* Expandable Technical Proof Drawer */}
+              <details className="rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-xs">
+                <summary className="cursor-pointer font-grotesk font-semibold text-black select-none">
+                  Why this estimate? (3 nearest benchmark matches)
+                </summary>
+                <div className="mt-2.5 space-y-1.5 border-t border-neutral-200 pt-2 font-mono-tech text-[11px] text-neutral-700">
+                  <div className="text-neutral-500">
+                    Reference scale: ISO 12947 / Worn Wear / Decathlon circular tiers
                   </div>
-                ))}
-              </div>
+                  {valuation.topMatches.map((m) => (
+                    <div key={m.caseId} className="flex justify-between gap-2 text-black">
+                      <span>{m.caseId}</span>
+                      <span>
+                        Match {(m.similarity * 100).toFixed(0)}% · Wear{' '}
+                        {(m.observedDegradationRatio * 100).toFixed(1)}%
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </details>
 
               <div className="space-y-2 pt-1">
-                <div className="text-xs font-extrabold uppercase tracking-wider text-black/70">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-neutral-600">
                   Upgrade Eligibility (Item Price Must Be ≥ ₹{valuation.degradedTradeInValueInr})
                 </div>
                 {upgradeOptions.map(({ unit, upgradeCheck }) => (
@@ -481,14 +496,14 @@ export default function CircularPage() {
             <h2 className="text-xl font-extrabold text-black">
               2. {cityZone.replace('_', ' ')} Circular Rentals &amp; Hotel Return
             </h2>
-            <p className="mt-1 text-xs text-black/70">
+            <p className="mt-1 text-xs text-neutral-600">
               Reserve sanitized gear for your trip. Schedule hotel pickup before leaving for a flat ₹30–₹40 sanitization fee (deposit simulation — no real card charged).
             </p>
           </div>
 
           <div className="space-y-3">
             {units.length === 0 ? (
-              <div className="rounded-2xl border border-neutral-200 bg-white p-4 text-xs text-black/70">
+              <div className="rounded-2xl border border-neutral-200 bg-white p-4 text-xs text-neutral-600">
                 All circular units in {cityZone.replace('_', ' ')} are currently rented out. Switch cities or check back soon.
               </div>
             ) : (
@@ -499,7 +514,7 @@ export default function CircularPage() {
                 >
                   <div>
                     <div className="font-extrabold text-black text-sm">{u.title}</div>
-                    <div className="text-xs text-black/70">
+                    <div className="text-xs text-neutral-600">
                       Cycle {u.cycleCount} · Checked quality ₹{u.floorPriceCapInr} · Hotel pickup ₹{u.sanitizationFeeInr}
                     </div>
                   </div>
@@ -529,7 +544,7 @@ export default function CircularPage() {
                     <div className="font-bold text-black">
                       {ord.orderId} · {ord.unitId} ({ord.status.replace(/_/g, ' ')})
                     </div>
-                    <div className="text-black/70">
+                    <div className="text-neutral-600">
                       Hotel: {ord.deliverySlot.locationName} · Paid ₹{ord.paidAmountInr}
                     </div>
                   </div>

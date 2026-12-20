@@ -43,12 +43,38 @@ main,
   z-index: 1;
 }
 
+/* Diverse editorial typography roles */
 .font-display {
   font-family: var(--font-display), Georgia, serif;
 }
 
+.font-display-italic {
+  font-family: var(--font-display), Georgia, serif;
+  font-style: italic;
+}
+
+.font-grotesk {
+  font-family: var(--font-grotesk), var(--font-sans), sans-serif;
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
 .font-hindi {
   font-family: var(--font-devanagari), var(--font-sans), sans-serif;
+}
+
+/* Monochrome realistic winter photography treatment */
+.winter-photo {
+  filter: grayscale(100%) contrast(1.06);
+  transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1), filter 400ms ease;
+}
+
+.group:hover .winter-photo {
+  transform: scale(1.03);
+  filter: grayscale(100%) contrast(1.12);
 }
 
 /* Standard subtle motion primitives */
@@ -86,7 +112,7 @@ main,
   }
   50% {
     transform: translateX(4%);
-    opacity: 0.6;
+    opacity: 0.65;
   }
 }
 
@@ -228,7 +254,8 @@ html[data-senior-mode="true"] *:focus-visible {
     animation: none !important;
   }
   .card-elevated,
-  .btn-press {
+  .btn-press,
+  .winter-photo {
     transition: none !important;
   }
 }

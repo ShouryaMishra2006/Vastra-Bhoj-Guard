@@ -146,23 +146,35 @@ function formatTimeout(minutes: number): string {
 const VERDICT_META = {
   DONATE_TIER_A: {
     label: 'Safe to Share',
+    cardCls: 'border border-neutral-200 bg-white text-black shadow-sm',
     pillCls: 'bg-neutral-950 text-white',
     textCls: 'text-black',
+    subTextCls: 'text-neutral-600',
     borderLeftCls: 'border-l-4 border-black',
+    statBoxCls: 'border border-neutral-200 bg-neutral-50 text-black',
+    btnCls: 'border border-neutral-300 bg-white text-black hover:border-black',
     icon: CheckCircle2,
   },
   REHEAT_ONLY: {
     label: 'Reheat Thoroughly Before Serving',
-    pillCls: 'border border-neutral-200 bg-white text-black',
-    textCls: 'text-neutral-900',
-    borderLeftCls: 'border-l-4 border-neutral-500',
+    cardCls: 'border-2 border-dashed border-black bg-white text-black ring-4 ring-neutral-100',
+    pillCls: 'border-2 border-black bg-white text-black',
+    textCls: 'text-black',
+    subTextCls: 'text-neutral-700',
+    borderLeftCls: 'border-l-4 border-dashed border-black',
+    statBoxCls: 'border border-neutral-300 bg-neutral-50 text-black',
+    btnCls: 'border border-black bg-white text-black hover:bg-neutral-100',
     icon: Flame,
   },
   COMPOST_ONLY: {
     label: 'Do Not Serve · Compost Only',
-    pillCls: 'bg-neutral-900 text-white',
-    textCls: 'text-black',
-    borderLeftCls: 'border-l-4 border-neutral-900',
+    cardCls: 'border border-black bg-neutral-950 text-white shadow-xl',
+    pillCls: 'bg-white text-black',
+    textCls: 'text-white',
+    subTextCls: 'text-neutral-300',
+    borderLeftCls: 'border-l-4 border-white',
+    statBoxCls: 'border border-white/20 bg-white/10 text-white',
+    btnCls: 'border border-white/30 bg-white/10 text-white hover:bg-neutral-100 hover:text-black',
     icon: XCircle,
   },
 };
@@ -664,11 +676,11 @@ export default function HomePage() {
             </div>
 
             <div className="mt-10 max-w-3xl space-y-4">
-              <div className="text-xs font-semibold uppercase tracking-[0.24em] text-neutral-300">
+              <div className="font-grotesk text-xs font-semibold uppercase tracking-[0.26em] text-neutral-300">
                 North India Winter Travel &amp; Food Safety Companion
               </div>
-              <h1 className="font-display text-4xl font-bold tracking-tight sm:text-6xl lg:text-7xl leading-[1.02]">
-                Vastra-Bhoj-Guard
+              <h1 className="font-display text-5xl font-bold tracking-tight sm:text-6xl lg:text-7xl leading-[1.0]">
+                Vastra-<span className="font-display-italic font-normal">Bhoj</span>-Guard
               </h1>
               <p className="max-w-xl text-base leading-relaxed text-neutral-200 sm:text-lg">
                 Know whether wedding and travel leftovers are still safe to share, rent sanitized winter wear with hotel pickup, and stay protected in dense highway fog.
@@ -738,11 +750,16 @@ export default function HomePage() {
       {/* Editorial Bento Section — "Stay Safe. Stay Warm." */}
       <section className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 className="text-4xl font-extrabold tracking-tight text-black sm:text-5xl">
-            Stay Safe. Stay Warm.
-          </h2>
-          <p className="max-w-md text-sm text-black/70">
-            Choose a card. We will tell you what to do.
+          <div>
+            <div className="font-grotesk text-xs font-semibold uppercase tracking-[0.22em] text-neutral-500">
+              Three Winter Essentials
+            </div>
+            <h2 className="mt-1 font-display text-4xl font-bold tracking-tight text-black sm:text-5xl">
+              Stay Safe. <span className="font-display-italic font-normal">Stay Warm.</span>
+            </h2>
+          </div>
+          <p className="max-w-md text-sm leading-relaxed text-neutral-600">
+            Select a real winter scenario below to test live food-safety timing, rice-toxin rules, or circular winter wear and highway fog alerts.
           </p>
         </div>
 
@@ -750,33 +767,32 @@ export default function HomePage() {
           <button
             type="button"
             onClick={() => selectScenario('paneer')}
-            className={`group relative flex flex-col overflow-hidden rounded-3xl border bg-white text-left shadow-sm transition lg:col-span-7 ${
-              activeScenario === 'paneer'
-                ? 'border-neutral-950 ring-2 ring-black'
-                : 'border-black hover:border-black'
+            className={`card-elevated group relative flex flex-col overflow-hidden rounded-3xl text-left lg:col-span-7 ${
+              activeScenario === 'paneer' ? 'border-neutral-950 ring-2 ring-black' : ''
             }`}
           >
-            <div
-              className="h-64 sm:h-80 w-full bg-black bg-cover bg-center transition duration-500 group-hover:scale-[1.02]"
-              style={{
-                backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.45) 100%), url("${BENTO_LEFT_IMAGE}")`,
-              }}
-            >
-              <div className="flex h-full flex-col justify-between p-5 text-white">
-                <span className="w-fit rounded-full bg-black/55 px-3 py-1 text-xs font-bold backdrop-blur-sm">
-                  Food
+            <div className="relative h-64 sm:h-80 w-full overflow-hidden bg-neutral-950">
+              <div
+                className="winter-photo absolute inset-0 bg-cover bg-center"
+                style={{
+                  backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.62) 100%), url("${BENTO_LEFT_IMAGE}")`,
+                }}
+              />
+              <div className="relative flex h-full flex-col justify-between p-5 text-white">
+                <span className="font-grotesk w-fit rounded-full border border-white/25 bg-black/60 px-3 py-1 text-xs font-semibold uppercase tracking-wider backdrop-blur-sm">
+                  Wedding Food Safety
                 </span>
-                <span className="text-xs font-semibold opacity-90">
-                  Move the slider. See what to do.
+                <span className="font-mono-tech text-xs text-neutral-200">
+                  Adjust hours &amp; container depth → instant verdict
                 </span>
               </div>
             </div>
             <div className="flex items-center justify-between bg-white px-6 py-4">
               <div>
-                <div className="text-lg font-bold text-black">Wedding Food</div>
-                <div className="text-xs text-black/70">Simple, clear food guidance</div>
+                <div className="font-display text-xl font-bold text-black">Wedding Leftovers</div>
+                <div className="text-xs text-neutral-600">Know whether dairy and paneer dishes are safe to share</div>
               </div>
-              <ArrowUpRight className="h-5 w-5 text-black" />
+              <ArrowUpRight className="h-5 w-5 text-black transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </div>
           </button>
 
@@ -784,60 +800,58 @@ export default function HomePage() {
             <button
               type="button"
               onClick={() => selectScenario('rice')}
-              className={`group flex flex-col overflow-hidden rounded-3xl border bg-white text-left shadow-sm transition ${
-                activeScenario === 'rice'
-                  ? 'border-neutral-950 ring-2 ring-black'
-                  : 'border-black hover:border-black'
+              className={`card-elevated group flex flex-col overflow-hidden rounded-3xl text-left ${
+                activeScenario === 'rice' ? 'border-neutral-950 ring-2 ring-black' : ''
               }`}
             >
-              <div
-                className="h-36 w-full bg-black bg-cover bg-center transition duration-500 group-hover:scale-[1.02]"
-                style={{
-                  backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.5) 100%), url("${BENTO_TOP_RIGHT_IMAGE}")`,
-                }}
-              >
-                <div className="p-4">
-                  <span className="rounded-full bg-black/55 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
-                    Rice
+              <div className="relative h-36 w-full overflow-hidden bg-neutral-950">
+                <div
+                  className="winter-photo absolute inset-0 bg-cover bg-center"
+                  style={{
+                    backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.65) 100%), url("${BENTO_TOP_RIGHT_IMAGE}")`,
+                  }}
+                />
+                <div className="relative p-4">
+                  <span className="font-grotesk rounded-full border border-white/25 bg-black/60 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white backdrop-blur-sm">
+                    Cooked Rice Check
                   </span>
                 </div>
               </div>
               <div className="flex items-center justify-between bg-white px-5 py-3.5">
                 <div>
-                  <div className="text-base font-bold text-black">Rice</div>
-                  <div className="text-xs text-black/70">Know when rice is no longer safe</div>
+                  <div className="font-display text-lg font-bold text-black">Cooked Rice</div>
+                  <div className="text-xs text-neutral-600">Spot when reheating is no longer safe</div>
                 </div>
-                <ArrowUpRight className="h-5 w-5 text-black" />
+                <ArrowUpRight className="h-5 w-5 text-black transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </div>
             </button>
 
             <button
               type="button"
               onClick={() => selectScenario('circular')}
-              className={`group flex flex-col overflow-hidden rounded-3xl border bg-white text-left shadow-sm transition ${
-                activeScenario === 'circular'
-                  ? 'border-neutral-950 ring-2 ring-black'
-                  : 'border-black hover:border-black'
+              className={`card-elevated group flex flex-col overflow-hidden rounded-3xl text-left ${
+                activeScenario === 'circular' ? 'border-neutral-950 ring-2 ring-black' : ''
               }`}
             >
-              <div
-                className="h-36 w-full bg-black bg-cover bg-center transition duration-500 group-hover:scale-[1.02]"
-                style={{
-                  backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.15) 0%, rgba(0,0,0,0.5) 100%), url("${BENTO_BOTTOM_RIGHT_IMAGE}")`,
-                }}
-              >
-                <div className="p-4">
-                  <span className="rounded-full bg-black/55 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
-                    Clothes
+              <div className="relative h-36 w-full overflow-hidden bg-neutral-950">
+                <div
+                  className="winter-photo absolute inset-0 bg-cover bg-center"
+                  style={{
+                    backgroundImage: `linear-gradient(180deg, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.65) 100%), url("${BENTO_BOTTOM_RIGHT_IMAGE}")`,
+                  }}
+                />
+                <div className="relative p-4">
+                  <span className="font-grotesk rounded-full border border-white/25 bg-black/60 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white backdrop-blur-sm">
+                    Circular Wear &amp; Fog
                   </span>
                 </div>
               </div>
               <div className="flex items-center justify-between bg-white px-5 py-3.5">
                 <div>
-                  <div className="text-base font-bold text-black">Wear &amp; Pass On</div>
-                  <div className="text-xs text-black/70">Wear it. Share it. Stay on time.</div>
+                  <div className="font-display text-lg font-bold text-black">Wear &amp; Pass On</div>
+                  <div className="text-xs text-neutral-600">Rent warm gear, return at hotel, track highway fog</div>
                 </div>
-                <ArrowUpRight className="h-5 w-5 text-black" />
+                <ArrowUpRight className="h-5 w-5 text-black transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
               </div>
             </button>
           </div>
@@ -860,7 +874,7 @@ export default function HomePage() {
                       ? 'Sweet Food'
                       : 'Wedding Food'}
                 </h3>
-                <p className="mt-1 text-sm text-black/70">
+                <p className="mt-1 text-sm text-neutral-600">
                   We look at the time out, the weather and the container. Then we tell you what to do.
                 </p>
               </div>
@@ -909,7 +923,7 @@ export default function HomePage() {
                       className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
                         selected
                           ? 'border-neutral-950 bg-black text-white'
-                          : 'border-black bg-white text-black hover:border-black hover:bg-white'
+                          : 'border-black bg-white text-black hover:border-black hover:bg-neutral-100'
                       }`}
                     >
                       {rec.cityName} · {rec.date} ({rec.ambientTempC}°C)
@@ -924,7 +938,7 @@ export default function HomePage() {
               <div className="space-y-5 rounded-2xl border border-neutral-200 bg-white p-5">
                 {/* Food Type Selector */}
                 <div>
-                  <span className="block text-xs font-bold uppercase tracking-wider text-black/70">
+                  <span className="block text-xs font-bold uppercase tracking-wider text-neutral-600">
                     Food
                   </span>
                   <div className="mt-2 grid grid-cols-3 gap-2">
@@ -942,7 +956,7 @@ export default function HomePage() {
                         className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
                           foodClass === f.id
                             ? 'border-neutral-950 bg-black text-white'
-                            : 'border-black bg-white text-black hover:bg-white'
+                            : 'border-black bg-white text-black hover:bg-neutral-100'
                         }`}
                       >
                         {f.label}
@@ -953,7 +967,7 @@ export default function HomePage() {
 
                 {/* Container Depth Selector (FDA §3-501.15) */}
                 <div>
-                  <span className="block text-xs font-bold uppercase tracking-wider text-black/70">
+                  <span className="block text-xs font-bold uppercase tracking-wider text-neutral-600">
                     Container
                   </span>
                   <div className="mt-2 grid grid-cols-3 gap-2">
@@ -971,7 +985,7 @@ export default function HomePage() {
                         className={`rounded-xl border px-2.5 py-2 text-left transition ${
                           containerDepth === d.id
                             ? 'border-neutral-950 bg-black text-white'
-                            : 'border-black bg-white text-black hover:bg-white'
+                            : 'border-black bg-white text-black hover:bg-neutral-100'
                         }`}
                       >
                         <div className="text-xs font-bold">{d.label}</div>
@@ -1000,7 +1014,7 @@ export default function HomePage() {
                     onChange={(e) => setHoursOut(Number(e.target.value))}
                     className="mt-2.5 w-full accent-black"
                   />
-                  <div className="mt-1.5 flex justify-between text-xs text-black/70">
+                  <div className="mt-1.5 flex justify-between text-xs text-neutral-600">
                     <button type="button" onClick={() => setHoursOut(1.5)} className="underline font-semibold text-black">
                       Still good
                     </button>
@@ -1032,7 +1046,7 @@ export default function HomePage() {
 
                 {/* Action Buttons */}
                 <div className="space-y-2 pt-1">
-                  <div className="text-xs font-bold uppercase tracking-wider text-black/70">
+                  <div className="text-xs font-bold uppercase tracking-wider text-neutral-600">
                     Check What To Do
                   </div>
                   <div className="flex flex-wrap gap-2">
@@ -1046,7 +1060,7 @@ export default function HomePage() {
                     <button
                       type="button"
                       onClick={() => testSafetyPolicy('claim', 'Try to Pick Up')}
-                      className="rounded-full border border-neutral-950 bg-white px-4 py-2 text-xs font-bold text-black hover:bg-white"
+                      className="rounded-full border border-neutral-950 bg-white px-4 py-2 text-xs font-bold text-black hover:bg-neutral-100"
                     >
                       Try to Pick Up
                     </button>
@@ -1060,7 +1074,7 @@ export default function HomePage() {
                     <button
                       type="button"
                       onClick={simulateCountdownTimeout}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-black hover:bg-white"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-black hover:bg-neutral-100"
                     >
                       <Leaf className="h-3.5 w-3.5 text-black" />
                       Let Time Run Out
@@ -1106,7 +1120,7 @@ export default function HomePage() {
                         type="button"
                         onClick={() => void refreshLiveTimeoutStatus()}
                         disabled={liveTimeout.phase === 'CHECKING'}
-                        className="rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-white disabled:opacity-60"
+                        className="rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-neutral-100 disabled:opacity-60"
                       >
                         {liveTimeout.phase === 'CHECKING' ? 'Checking...' : 'Check Again'}
                       </button>
@@ -1123,117 +1137,113 @@ export default function HomePage() {
                   </div>
                 ) : result && verdictInfo ? (
                   <>
-                    {/* Clean White Box — Only Verdict Label + EN/HI Descriptions Have Dark Color Highlights */}
-                    <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs space-y-4">
+                    {/* Distinct Monochrome Verdict Surface */}
+                    <div className={`rounded-3xl p-6 space-y-5 transition-all duration-300 ${verdictInfo.cardCls}`}>
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <span
-                          className={`inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-extrabold ${verdictInfo.pillCls}`}
+                          className={`font-grotesk inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-bold tracking-tight ${verdictInfo.pillCls}`}
                         >
-                          <VerdictIcon className="h-4 w-4 shrink-0" />
+                          <VerdictIcon className="h-4.5 w-4.5 shrink-0" />
                           {verdictInfo.label}
                         </span>
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-extrabold text-black">
+                        <span className={`font-mono-tech inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${verdictInfo.statBoxCls}`}>
                           <Clock className="h-3.5 w-3.5" />
-                          {result.assessment.remainingSafeMinutes} min safe left
+                          {result.assessment.remainingSafeMinutes} min left
                         </span>
                       </div>
 
-                      {/* Prominent Time Left + If No One Picks Up Strip */}
-                      <div className="grid grid-cols-2 gap-3 rounded-xl border border-neutral-200 bg-white p-3 text-xs">
+                      {/* Prominent Time Left + Auto-Expiry Strip */}
+                      <div className={`grid grid-cols-2 gap-3 rounded-2xl p-4 text-xs ${verdictInfo.statBoxCls}`}>
                         <div>
-                          <div className="text-black/60 font-semibold">Time Left</div>
-                          <div className={`mt-0.5 text-lg font-black ${verdictInfo.textCls}`}>
+                          <div className={`font-grotesk uppercase tracking-wider text-[10px] font-semibold ${verdictInfo.subTextCls}`}>
+                            Safe Window Left
+                          </div>
+                          <div className={`font-mono-tech mt-1 text-2xl font-bold ${verdictInfo.textCls}`}>
                             {result.assessment.remainingSafeMinutes} min
                           </div>
                         </div>
                         <div>
-                          <div className="text-black/60 font-semibold flex items-center gap-1">
-                            <Timer className="h-3.5 w-3.5" /> If No One Picks Up
+                          <div className={`font-grotesk uppercase tracking-wider text-[10px] font-semibold flex items-center gap-1 ${verdictInfo.subTextCls}`}>
+                            <Timer className="h-3.5 w-3.5" /> Auto-Expiry
                           </div>
-                          <div className="mt-0.5 text-sm font-extrabold text-black">
+                          <div className={`font-mono-tech mt-1 text-sm font-bold ${verdictInfo.textCls}`}>
                             {formatTimeout(result.assessment.remainingSafeMinutes)}
                           </div>
                         </div>
                       </div>
 
-                      {/* English & Hindi Descriptions — Dark Green / Dark Orange / Dark Red text & left bar on white */}
-                      <div className={`pl-3.5 py-1 ${verdictInfo.borderLeftCls}`}>
-                        <p className="text-sm font-bold text-black">
+                      {/* Plain English + Hindi Guidance */}
+                      <div className={`pl-4 py-1 space-y-1.5 ${verdictInfo.borderLeftCls}`}>
+                        <p className={`text-sm font-semibold leading-relaxed ${verdictInfo.textCls}`}>
                           {simpleVerdictText(result.assessment.verdict)}
                         </p>
+                        {result.explanation?.hindi && (
+                          <p className={`font-hindi text-xs leading-relaxed ${verdictInfo.subTextCls}`}>
+                            {result.explanation.hindi}
+                          </p>
+                        )}
                       </div>
-
 
                       <div className="flex flex-wrap items-center gap-2 pt-1">
                         <button
                           type="button"
                           onClick={() => playSummaryAudio()}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-white"
+                          className={`btn-press inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold ${verdictInfo.btnCls}`}
                         >
-                          <Volume2 className="h-3.5 w-3.5" /> Listen
+                          <Volume2 className="h-3.5 w-3.5" /> Listen Aloud
                         </button>
                       </div>
 
-                      <p className="text-xs text-black/70">Checked just for you.</p>
-                    {/* Policy Action Receipt — Always Shows Time Left & Timeout */}
-                    {policyCheck && (
-                      <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-xs space-y-2">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span
-                            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold text-white ${
-                              policyCheck.allowed ? 'bg-neutral-950' : 'bg-neutral-900'
-                            }`}
-                          >
-                            <ShieldAlert className="h-3.5 w-3.5" />
-                            {policyCheck.actionLabel}: {policyCheck.allowed ? 'YES' : 'NO'}
-                          </span>
-                          <span className="text-xs font-bold text-black">
-                            Time left: <strong>{policyCheck.remainingSafeMinutes} min</strong>
-                          </span>
-                        </div>
-                        <p className={`text-sm font-semibold ${policyCheck.allowed ? 'text-black' : 'text-black'}`}>
-                          {policyCheck.allowed ? 'You can go ahead.' : 'Please do not do this.'}
-                        </p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {policyCheck.policies.map((p) => (
+                      {/* Policy Action Receipt */}
+                      {policyCheck && (
+                        <div className="rounded-2xl border border-neutral-200 bg-white p-4 text-black space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
                             <span
-                              key={p}
-                              className="rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 text-xs font-semibold text-black"
+                              className={`font-grotesk inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                                policyCheck.allowed
+                                  ? 'bg-neutral-950 text-white'
+                                  : 'border-2 border-black bg-white text-black'
+                              }`}
                             >
-                              Safety
+                              <ShieldAlert className="h-3.5 w-3.5" />
+                              {policyCheck.actionLabel}: {policyCheck.allowed ? 'ALLOWED' : 'BLOCKED'}
                             </span>
-                          ))}
+                            <span className="font-mono-tech text-xs font-semibold text-neutral-700">
+                              {policyCheck.remainingSafeMinutes} min left
+                            </span>
+                          </div>
+                          <p className="text-sm font-semibold text-black">
+                            {policyCheck.allowed ? 'Safe to proceed with this action.' : 'Blocked for food safety — do not proceed.'}
+                          </p>
                         </div>
-                        {policyReceipt && <p className="text-xs text-black/70">Checked for safety.</p>}
-                      </div>
-                    )}
+                      )}
 
-                    {timeoutMsg && !policyCheck && (
-                      <div className="rounded-2xl border border-neutral-200 bg-white p-4">
-                        <div className="text-sm font-extrabold text-black">Time Is Up</div>
-                        <p className="mt-1 text-sm text-black">{timeoutMsg}</p>
-                      </div>
-                    )}
-                      </div>
+                      {timeoutMsg && !policyCheck && (
+                        <div className="rounded-2xl border border-neutral-200 bg-white p-4 text-black">
+                          <div className="font-grotesk text-sm font-bold text-black">Window Closed</div>
+                          <p className="mt-1 text-sm text-neutral-700">{timeoutMsg}</p>
+                        </div>
+                      )}
+                    </div>
                   </>
                 ) : null}
               </div>
             </div>
 
             {/* Plain-Language Guide to All 4 Safety Policies */}
-            <div className="border-t border-black pt-6 space-y-4">
+            <div className="border-t border-neutral-200 pt-6 space-y-4">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <h4 className="text-lg font-extrabold text-black">
-                    How We Keep You Safe
+                  <h4 className="font-display text-xl font-bold text-black">
+                    Four Built-In Safety Checks
                   </h4>
-                  <p className="text-xs text-black/70">
-                    Four simple checks keep everyone safe.
+                  <p className="text-xs text-neutral-600">
+                    Every food batch is checked against these four rules before sharing or reheating.
                   </p>
                 </div>
                 {result && (
-                  <span className="text-xs font-semibold text-black/70">
-                    Time left: <strong>{formatTimeout(result.assessment.remainingSafeMinutes)}</strong>
+                  <span className="font-mono-tech text-xs font-semibold text-neutral-600">
+                    Window: <strong className="text-black">{formatTimeout(result.assessment.remainingSafeMinutes)}</strong>
                   </span>
                 )}
               </div>
@@ -1244,19 +1254,21 @@ export default function HomePage() {
                   return (
                     <div
                       key={pol.id}
-                      className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-1.5"
+                      className="card-elevated rounded-2xl p-4 space-y-1.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-sm font-extrabold text-black">{pol.title}</span>
+                        <span className="font-grotesk text-sm font-bold text-black">{pol.title}</span>
                         <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold text-white ${
-                            isTriggered ? 'bg-neutral-900' : 'bg-neutral-950'
+                          className={`font-mono-tech rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                            isTriggered
+                              ? 'bg-neutral-950 text-white'
+                              : 'border border-neutral-300 bg-neutral-50 text-neutral-800'
                           }`}
                         >
-                          {isTriggered ? 'STOP' : 'OK'}
+                          {isTriggered ? 'STOP' : 'PASS'}
                         </span>
                       </div>
-                      <p className="text-xs leading-relaxed text-black">{pol.plain}</p>
+                      <p className="text-xs leading-relaxed text-neutral-600">{pol.plain}</p>
                     </div>
                   );
                 })}
@@ -1270,7 +1282,7 @@ export default function HomePage() {
                 <h3 className="text-2xl font-extrabold tracking-tight text-black">
                   Wear &amp; Pass On
                 </h3>
-                <p className="mt-1 text-sm text-black/70">
+                <p className="mt-1 text-sm text-neutral-600">
                   Rent warm clothes. Return them at your hotel. We move your time if fog comes.
                 </p>
               </div>
@@ -1307,7 +1319,7 @@ export default function HomePage() {
                   <div className="mt-1 text-2xl font-black text-black">
                     ₹{cyclePricing[selectedCycle].rentInr} <span className="text-xs font-normal text-black/60">/ trip</span>
                   </div>
-                  <p className="mt-1 text-xs text-black/70">{cyclePricing[selectedCycle].note}</p>
+                  <p className="mt-1 text-xs text-neutral-600">{cyclePricing[selectedCycle].note}</p>
                 </div>
                 <Link href="/circular" className="inline-flex items-center gap-1 text-xs font-bold text-black underline">
                   See More <ArrowUpRight className="h-3.5 w-3.5" />
@@ -1341,7 +1353,7 @@ export default function HomePage() {
                 </div>
                 <div className="rounded-xl bg-white p-4 border border-black space-y-2">
                   <div className="text-sm font-bold">{'Your road'}</div>
-                  <div className="text-xs text-black/70">
+                  <div className="text-xs text-neutral-600">
                     Fog: <strong>{circularSnap && circularSnap.corridorVis < 50 ? 'Low' : 'Clear'}</strong>
                   </div>
                   <div className="text-xs text-black">
@@ -1375,13 +1387,13 @@ export default function HomePage() {
             <h2 className="mt-2 text-3xl font-extrabold tracking-tight text-black sm:text-4xl">
               Create Your Winter Trip
             </h2>
-            <p className="mt-1 max-w-2xl text-sm text-black/70">
+            <p className="mt-1 max-w-2xl text-sm text-neutral-600">
               Add your trip. Find your things in My Space.
             </p>
           </div>
           <Link
             href="/personal"
-            className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-black hover:bg-white"
+            className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-black hover:bg-neutral-100"
           >
             Open My Space <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
@@ -1391,7 +1403,7 @@ export default function HomePage() {
           onSubmit={handleCreateTrip}
           className="grid gap-3 rounded-2xl border border-neutral-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 items-end"
         >
-          <label className="text-xs font-bold text-black/70">
+          <label className="text-xs font-bold text-neutral-600">
             Where
             <select
               value={tripCity}
@@ -1405,7 +1417,7 @@ export default function HomePage() {
             </select>
           </label>
 
-          <label className="text-xs font-bold text-black/70">
+          <label className="text-xs font-bold text-neutral-600">
             Arrive
             <input
               type="date"
@@ -1416,7 +1428,7 @@ export default function HomePage() {
             />
           </label>
 
-          <label className="text-xs font-bold text-black/70">
+          <label className="text-xs font-bold text-neutral-600">
             Leave
             <input
               type="date"
@@ -1427,7 +1439,7 @@ export default function HomePage() {
             />
           </label>
 
-          <label className="text-xs font-bold text-black/70">
+          <label className="text-xs font-bold text-neutral-600">
             Trip Name
             <input
               value={tripName}
@@ -1455,7 +1467,7 @@ export default function HomePage() {
             <div className="flex gap-2">
               <Link
                 href={`/catalog?city=${encodeURIComponent(tripCity)}`}
-                className="rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-white"
+                className="rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-neutral-100"
               >
                 Find Gear
               </Link>
@@ -1477,13 +1489,13 @@ export default function HomePage() {
             Go Somewhere Cold
           </h2>
           <div className="flex flex-wrap gap-2">
-            <Link href="/catalog" className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-xs font-semibold text-black hover:bg-white">
+            <Link href="/catalog" className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-xs font-semibold text-black hover:bg-neutral-100">
               <ShoppingBag className="h-3.5 w-3.5" /> Winter Gear
             </Link>
-            <Link href="/family" className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-xs font-semibold text-black hover:bg-white">
+            <Link href="/family" className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-xs font-semibold text-black hover:bg-neutral-100">
               <Users className="h-3.5 w-3.5" /> Family Groups
             </Link>
-            <Link href="/fog-mode" className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-xs font-semibold text-black hover:bg-white">
+            <Link href="/fog-mode" className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-4 py-1.5 text-xs font-semibold text-black hover:bg-neutral-100">
               <AlertTriangle className="h-3.5 w-3.5" /> Fog Care
             </Link>
           </div>
@@ -1516,7 +1528,7 @@ export default function HomePage() {
                   <h3 className="text-lg font-bold text-black">{dest.city}</h3>
                   <ArrowUpRight className="h-4 w-4 text-black transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </div>
-                <p className="mt-1.5 text-sm text-black/70">{dest.desc}</p>
+                <p className="mt-1.5 text-sm text-neutral-600">{dest.desc}</p>
               </div>
             </Link>
           ))}

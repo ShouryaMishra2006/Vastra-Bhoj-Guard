@@ -88,7 +88,7 @@ function ItemCard({ candidate, isNutrition = false }: { candidate: RankedBundleC
             {isNutrition ? `₹${item.priceInr}` : `₹${item.rentalBasePriceInr} rent`}
           </span>
         </div>
-        <p className="text-xs leading-relaxed text-black/70">{item.description}</p>
+        <p className="text-xs leading-relaxed text-neutral-600">{item.description}</p>
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black pt-2 text-[11px] font-semibold text-black/60">
           <span>
             {item.weightGrams}g · {item.cityId ? item.cityId.replace('_', ' ') : 'All Cities'}
@@ -146,28 +146,41 @@ export default function ConciergePage() {
 
   return (
     <div className="space-y-8 pb-12">
-      {/* Header */}
-      <section className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm space-y-6 animate-fade-up">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-semibold text-neutral-800">
-              <Compass className="h-3.5 w-3.5 text-black" />
-              Gorakhpur · New Delhi · Manali
-            </span>
-            <h1 className="font-display text-3xl font-bold tracking-tight text-black sm:text-4xl">
-              Destination Packing &amp; Nutrition Guide
-            </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-neutral-600">
-              Describe your destination, age group, health needs, or budget. We match winter wear, footwear, highway fog essentials, and warming travel food to arrival-day weather without overbuying.
-            </p>
+      {/* Header with monochrome Himalayan winter backdrop */}
+      <section className="relative overflow-hidden rounded-3xl bg-neutral-950 text-white shadow-lg animate-fade-up">
+        <div
+          aria-hidden="true"
+          className="winter-photo pointer-events-none absolute inset-0 bg-cover bg-center opacity-35"
+          style={{
+            backgroundImage:
+              'url("https://images.unsplash.com/photo-1454496522488-7a8e488e8606?auto=format&fit=crop&w=1600&q=80")',
+          }}
+        />
+        <div className="relative p-6 sm:p-8 space-y-6">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-2">
+              <span className="font-grotesk inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/60 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white backdrop-blur-sm">
+                <Compass className="h-3.5 w-3.5" />
+                Gorakhpur · New Delhi · Manali
+              </span>
+              <h1 className="font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
+                Destination <span className="font-display-italic font-normal">Packing</span> &amp; Nutrition Guide
+              </h1>
+              <p className="max-w-2xl text-sm leading-relaxed text-neutral-200">
+                Describe your destination, age group, health needs, or budget. We match winter wear, footwear, highway fog essentials, and warming travel food to arrival-day weather without overbuying.
+              </p>
+            </div>
+            {result?.weatherDataSource && (
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white px-3 py-1 text-xs font-semibold text-black">
+                <span className={result.weatherDataSource === 'LIVE' ? 'live-dot' : 'h-2 w-2 rounded-full bg-neutral-400'} />
+                Weather · {result.weatherDataSource === 'LIVE' ? 'Live' : 'Archive'}
+              </span>
+            )}
           </div>
-          {result?.weatherDataSource && (
-            <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-semibold text-black">
-              <span className={result.weatherDataSource === 'LIVE' ? 'live-dot' : 'h-2 w-2 rounded-full bg-neutral-400'} />
-              Weather · {result.weatherDataSource === 'LIVE' ? 'Live' : 'Archive'}
-            </span>
-          )}
         </div>
+      </section>
+
+      <section className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm space-y-6 animate-fade-up stagger-1">
 
         {/* Quick City & Trip Presets (Monochrome Neutral Pills) */}
         <div className="space-y-2">
@@ -188,7 +201,7 @@ export default function ConciergePage() {
                   className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ${
                     active
                       ? 'border-neutral-950 bg-black text-white'
-                      : 'border-black bg-white text-black hover:border-black hover:bg-white'
+                      : 'border-black bg-white text-black hover:border-black hover:bg-neutral-100'
                   }`}
                 >
                   {preset.city}
@@ -257,7 +270,7 @@ export default function ConciergePage() {
               <button
                 type="button"
                 onClick={() => speakAlert(result.narrative, true)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-white"
+                className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:bg-neutral-100"
               >
                 <Volume2 className="h-3.5 w-3.5" /> Read Aloud
               </button>
@@ -267,11 +280,14 @@ export default function ConciergePage() {
               {result.narrative}
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-black/60">
-              <span>
-                Matched across <strong>{result.plan.subgraph.visitedNodes.length}</strong> connected city, climate, gear &amp; food items ({result.plan.subgraph.traversedEdges.length} links, {result.plan.subgraph.hopDepthReached} hops)
-              </span>
-            </div>
+            <details className="rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-xs">
+              <summary className="cursor-pointer font-grotesk font-semibold text-black select-none">
+                Why this packing list?
+              </summary>
+              <p className="mt-2 border-t border-neutral-200 pt-2 font-mono-tech text-[11px] text-neutral-700">
+                Matched across <strong>{result.plan.subgraph.visitedNodes.length}</strong> connected city, climate, gear &amp; food nodes ({result.plan.subgraph.traversedEdges.length} links, {result.plan.subgraph.hopDepthReached}-hop graph lookup).
+              </p>
+            </details>
           </section>
 
           {/* Anti-Overbuying Notice */}
@@ -303,7 +319,7 @@ export default function ConciergePage() {
               <h2 className="text-xl font-extrabold text-black">Winter Clothes &amp; Footwear</h2>
             </div>
             {clothesAndFootwear.length === 0 ? (
-              <div className="rounded-2xl border border-neutral-200 bg-white p-5 text-sm text-black/70">
+              <div className="rounded-2xl border border-neutral-200 bg-white p-5 text-sm text-neutral-600">
                 No heavy outerwear needed for this forecast or short stop.
               </div>
             ) : (

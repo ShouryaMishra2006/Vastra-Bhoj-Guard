@@ -114,58 +114,68 @@ export default function FogModePage() {
 
   return (
     <div className="space-y-8 pb-8">
-      {/* Hero */}
-      <section className="relative overflow-hidden rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm animate-fade-up">
+      {/* Hero with realistic monochrome misty highway backdrop */}
+      <section className="relative overflow-hidden rounded-3xl bg-neutral-950 text-white shadow-lg animate-fade-up">
         <div
           aria-hidden="true"
-          className="fog-band pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-neutral-100 to-transparent"
+          className="winter-photo pointer-events-none absolute inset-0 bg-cover bg-center opacity-40"
+          style={{
+            backgroundImage:
+              'url("https://images.unsplash.com/photo-1485236715568-ddc5ee6ca227?auto=format&fit=crop&w=1600&q=80")',
+          }}
         />
-        <div className="relative flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2 max-w-2xl">
-            <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-xs font-semibold text-neutral-800">
-              <CloudFog className="h-3.5 w-3.5" />
-              Highway Visibility &amp; Delay Protection
-            </span>
-            <h1 className="font-display text-3xl font-bold tracking-tight text-black sm:text-4xl">
-              Fog Care &amp; Corridor Alerts
-            </h1>
-            <p className="text-sm leading-relaxed text-neutral-600">
-              Monitor live highway visibility across North India winter corridors, warn fellow travelers and family about dense fog blackspots, and shift hotel deliveries automatically when trains or buses run late.
-            </p>
+        <div
+          aria-hidden="true"
+          className="fog-band pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/70 to-transparent"
+        />
+        <div className="relative p-6 sm:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div className="space-y-2 max-w-2xl">
+              <span className="font-grotesk inline-flex items-center gap-2 rounded-full border border-white/25 bg-black/60 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white backdrop-blur-sm">
+                <CloudFog className="h-3.5 w-3.5" />
+                Highway Visibility &amp; Delay Protection
+              </span>
+              <h1 className="font-display text-4xl font-bold tracking-tight text-white sm:text-5xl">
+                Fog Care &amp; <span className="font-display-italic font-normal">Corridor Alerts</span>
+              </h1>
+              <p className="text-sm leading-relaxed text-neutral-200">
+                Monitor live highway visibility across North India winter corridors, warn fellow travelers and family about dense fog blackspots, and shift hotel deliveries automatically when trains or buses run late.
+              </p>
+            </div>
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-900">
+              <span className="live-dot" />
+              <Radio className="h-3.5 w-3.5" />
+              {connected ? 'Live Corridor Sync' : 'Connecting...'}
+            </div>
           </div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-900">
-            <span className="live-dot" />
-            <Radio className="h-3.5 w-3.5" />
-            {connected ? 'Live Corridor Sync' : 'Connecting...'}
-          </div>
-        </div>
 
-        {liveCorridor && (
-          <div className="relative mt-6 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                Active Corridor
+          {liveCorridor && (
+            <div className="mt-6 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl border border-white/15 bg-black/55 px-4 py-3 backdrop-blur-sm">
+                <div className="font-grotesk text-[11px] font-semibold uppercase tracking-wider text-neutral-300">
+                  Active Corridor
+                </div>
+                <div className="mt-1 text-sm font-bold text-white">{liveCorridor.corridorName}</div>
               </div>
-              <div className="mt-1 text-sm font-bold text-black">{liveCorridor.corridorName}</div>
+              <div className="rounded-2xl border border-white/15 bg-black/55 px-4 py-3 backdrop-blur-sm">
+                <div className="font-grotesk text-[11px] font-semibold uppercase tracking-wider text-neutral-300">
+                  Visibility
+                </div>
+                <div className="font-mono-tech mt-1 text-sm font-bold text-white">
+                  {liveCorridor.visibilityMeters} meters
+                </div>
+              </div>
+              <div className="rounded-2xl border border-white/15 bg-black/55 px-4 py-3 backdrop-blur-sm">
+                <div className="font-grotesk text-[11px] font-semibold uppercase tracking-wider text-neutral-300">
+                  Roadside Temperature
+                </div>
+                <div className="font-mono-tech mt-1 text-sm font-bold text-white">
+                  {liveCorridor.temperatureC}°C
+                </div>
+              </div>
             </div>
-            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                Visibility
-              </div>
-              <div className="mt-1 text-sm font-bold tabular-nums text-black">
-                {liveCorridor.visibilityMeters} meters
-              </div>
-            </div>
-            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3">
-              <div className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-                Roadside Temperature
-              </div>
-              <div className="mt-1 text-sm font-bold tabular-nums text-black">
-                {liveCorridor.temperatureC}°C
-              </div>
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </section>
 
       {statusBanner && (

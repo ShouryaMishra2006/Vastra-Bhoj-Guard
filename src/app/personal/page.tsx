@@ -184,7 +184,7 @@ export default function PersonalSpacePage() {
 
         {/* Create New Trip Form */}
         <form onSubmit={createTrip} className="grid gap-3 rounded-2xl border border-neutral-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-5 items-end">
-          <label className="text-xs font-bold text-black/70">
+          <label className="text-xs font-bold text-neutral-600">
             City
             <select
               value={newCity}
@@ -197,7 +197,7 @@ export default function PersonalSpacePage() {
               <option value="SHIMLA">Shimla</option>
             </select>
           </label>
-          <label className="text-xs font-bold text-black/70">
+          <label className="text-xs font-bold text-neutral-600">
             Arrive
             <input
               type="date"
@@ -207,7 +207,7 @@ export default function PersonalSpacePage() {
               className="mt-1 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-black"
             />
           </label>
-          <label className="text-xs font-bold text-black/70">
+          <label className="text-xs font-bold text-neutral-600">
             Leave
             <input
               type="date"
@@ -217,7 +217,7 @@ export default function PersonalSpacePage() {
               className="mt-1 w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm font-semibold text-black"
             />
           </label>
-          <label className="text-xs font-bold text-black/70">
+          <label className="text-xs font-bold text-neutral-600">
             Trip Name
             <input
               value={tripTitle}
@@ -285,13 +285,13 @@ export default function PersonalSpacePage() {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                    <span className="text-xs font-semibold text-black/70">
+                    <span className="text-xs font-semibold text-neutral-600">
                       {tripBookings.length} booked item(s)
                     </span>
                     <div className="flex gap-2">
                       <Link
                         href={`/catalog?city=${encodeURIComponent(trip.destinationCity)}`}
-                        className="rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-bold text-black hover:bg-white"
+                        className="rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-bold text-black hover:bg-neutral-100"
                       >
                         Add Gear
                       </Link>
@@ -378,7 +378,7 @@ export default function PersonalSpacePage() {
                       </div>
 
                       <h3 className="text-lg font-extrabold text-black">{b.itemTitle}</h3>
-                      <div className="text-xs text-black/70">
+                      <div className="text-xs text-neutral-600">
                         Order <strong>{b.bookingId}</strong> · Drop-off: <strong>{b.deliveryHotel}</strong>
                       </div>
                     </div>
@@ -409,7 +409,7 @@ export default function PersonalSpacePage() {
                         <button
                           type="button"
                           onClick={() => setOpenChatId(chatOpen ? null : b.bookingId)}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-neutral-950 bg-white px-3.5 py-1 text-xs font-bold text-black hover:bg-white"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-neutral-950 bg-white px-3.5 py-1 text-xs font-bold text-black hover:bg-neutral-100"
                         >
                           <MessageCircle className="h-3.5 w-3.5" />
                           {chatOpen ? 'Hide Rider Chat' : `Talk to ${b.riderName}`}
@@ -503,7 +503,7 @@ export default function PersonalSpacePage() {
                           <div className="text-sm font-extrabold text-black">
                             How was your trip &amp; {b.itemTitle}?
                           </div>
-                          <div className="text-xs text-black/70">
+                          <div className="text-xs text-neutral-600">
                             Your rating and review will be shown to other travelers ordering for {b.destinationCity.replace('_', ' ')}.
                           </div>
                         </div>
