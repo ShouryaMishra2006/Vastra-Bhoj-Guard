@@ -1,12 +1,36 @@
 {
   "stackName": "VastraBhojGuardStack",
   "region": "ap-southeast-1",
+  "awsAccountId": "029465353899",
   "awsHttpApiUrl": "https://7a0w02uxs3.execute-api.ap-southeast-1.amazonaws.com",
   "fogModeWebSocketUrl": "wss://qvd3sr9csc.execute-api.ap-southeast-1.amazonaws.com/prod",
   "stateMachineArn": "arn:aws:states:ap-southeast-1:029465353899:stateMachine:BhojGuardSafetyWindowStateMachine410E65FB-kOeU3SAnh9yV",
   "foodBatchesTableName": "VastraBhojGuardStack-DatabaseFoodBatchesTable1E87B4F3-TFQEHB52GBWF",
   "proofPhotosBucketName": "vastrabhojguardstack-storageproofphotosbucketc52c5-atpnjobtl4w0",
   "policyStoreId": "IN_LAMBDA_CEDAR_PARITY",
+  "bedrockModelId": "apac.amazon.nova-lite-v1:0",
   "amplifyAppId": "d1w44cj1zrq153",
-  "amplifyBranchUrl": "https://main.d1w44cj1zrq153.amplifyapp.com"
+  "amplifyBranchUrl": "https://main.d1w44cj1zrq153.amplifyapp.com",
+  "amplifySsrComputeRoleArn": "arn:aws:iam::029465353899:role/VastraBhojGuardStack-AmplifySsrComputeRoleFB63CA7A-FbgDncJtJjeE",
+  "tables": {
+    "userFamilyMembership": "VastraBhojGuardStack-DatabaseUserFamilyMembershipTable45C45B4F-1U3LCGW6OF8C8",
+    "familyMembers": "VastraBhojGuardStack-DatabaseFamilyMembersTable61D28C7C-AEADYB6XZD4M",
+    "generalCatalog": "VastraBhojGuardStack-DatabaseGeneralCatalogTableA4E1F6AD-84S4QAS5ROBJ",
+    "citySpecificCatalog": "VastraBhojGuardStack-DatabaseCitySpecificCatalogTableA8F6FEC0-L9J2PMCKO03R",
+    "destinationReviews": "VastraBhojGuardStack-DatabaseDestinationReviewsTable3FE65B2A-1FFFO39X5KED4",
+    "keywordSearchIndex": "VastraBhojGuardStack-DatabaseKeywordSearchIndexTable81033160-BDUM3HA04AK2",
+    "gearInventoryUnits": "VastraBhojGuardStack-DatabaseGearInventoryUnitsTableD5AA6FC3-1SDXVJUOYY2NK",
+    "degradationCases": "VastraBhojGuardStack-DatabaseDegradationCasesTable68E1D1E4-1985J1RER0RIZ",
+    "knowledgeGraph": "VastraBhojGuardStack-DatabaseKnowledgeGraphTableD5ACB6B9-15JVJPMU93QWJ",
+    "activeZoneOrders": "VastraBhojGuardStack-DatabaseActiveZoneOrdersTable1137B0F8-1TYVY2YEGFZT7",
+    "corridorHazards": "VastraBhojGuardStack-DatabaseCorridorHazardsTableFB4C6885-EDUU1E40CNHU",
+    "webSocketConnections": "VastraBhojGuardStack-DatabaseWebSocketConnectionsTable3E7B521C-XSUKN9Y94AKS",
+    "idempotencyLocks": "VastraBhojGuardStack-DatabaseIdempotencyLocksTableFB0D258D-CX4GR67VE0XZ",
+    "foodBatches": "VastraBhojGuardStack-DatabaseFoodBatchesTable1E87B4F3-TFQEHB52GBWF"
+  },
+  "queues": {
+    "bhojguardClaim": "https://sqs.ap-southeast-1.amazonaws.com/029465353899/vastrabhoj-bhojguard-claims",
+    "familyAlert": "https://sqs.ap-southeast-1.amazonaws.com/029465353899/vastrabhoj-family-alerts",
+    "familyInvite": "https://sqs.ap-southeast-1.amazonaws.com/029465353899/vastrabhoj-family-invites"
+  }
 }

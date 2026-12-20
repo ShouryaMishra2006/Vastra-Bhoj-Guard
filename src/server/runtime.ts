@@ -1,3 +1,4 @@
+import { isAwsRuntimeEnabled } from './config/deployed-runtime';
 import { BhojGuardRepository } from './repositories/bhojguard-repo';
 import { CatalogRepository } from './repositories/catalog-repo';
 import { CbrAndGraphRepository } from './repositories/cbr-graph-repo';
@@ -23,7 +24,7 @@ const globalForContainer = globalThis as unknown as {
 };
 
 export function createContainer(customStore?: IDynamoStore): ServerContainer {
-  const useAws = process.env.FOGSHIELD_USE_AWS === 'true';
+  const useAws = isAwsRuntimeEnabled();
   const store = customStore ?? (useAws ? new AwsDynamoStore() : new InMemoryDynamoStore());
   return {
     store,
@@ -40,7 +41,7 @@ export async function getServerContainer(): Promise<ServerContainer> {
   if (!globalForContainer.__fogShieldContainer) {
     globalForContainer.__fogShieldContainer = createContainer();
   }
-  if (process.env.FOGSHIELD_USE_AWS !== 'true') {
+  if (!isAwsRuntimeEnabled()) {
     if (!globalForContainer.__fogShieldSeeded) {
       globalForContainer.__fogShieldSeeded = seedDatabase(globalForContainer.__fogShieldContainer.store);
     }

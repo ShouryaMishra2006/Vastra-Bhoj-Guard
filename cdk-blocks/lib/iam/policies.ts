@@ -8,6 +8,7 @@ export type DynamoAction =
   | 'dynamodb:UpdateItem'
   | 'dynamodb:DeleteItem'
   | 'dynamodb:Query'
+  | 'dynamodb:TransactWriteItems'
   | 'dynamodb:BatchGetItem'
   | 'dynamodb:BatchWriteItem'
   | 'dynamodb:ConditionCheckItem';
@@ -52,20 +53,35 @@ export function grantScopedBucketPrefixAccess(
 }
 
 /**
- * Grants least-privilege Amazon Bedrock model invocation scoped to explicit foundation model IDs.
+ * Grants least-privilege Amazon Bedrock model invocation scoped to explicit
+ * foundation model IDs or cross-region inference profile IDs (e.g. apac.amazon.nova-lite-v1:0).
  */
 export function grantScopedBedrockInvoke(
   grantee: iam.IGrantable,
   region: string,
   modelIds: readonly string[],
+  account?: string,
 ): void {
+  const resources = new Set<string>();
+  for (const id of modelIds) {
+    const profileMatch = id.match(/^(?:us|eu|apac)\.(.+)$/);
+    if (profileMatch) {
+      if (account) {
+        resources.add(`arn:aws:bedrock:${region}:${account}:inference-profile/${id}`);
+      }
+      resources.add(`arn:aws:bedrock:*::foundation-model/${profileMatch[1]}`);
+    } else {
+      resources.add(`arn:aws:bedrock:${region}::foundation-model/${id}`);
+    }
+  }
+  if (resources.size === 0) {
+    return;
+  }
   grantee.grantPrincipal.addToPrincipalPolicy(
     new iam.PolicyStatement({
       effect: iam.Effect.ALLOW,
       actions: ['bedrock:InvokeModel'],
-      resources: modelIds.map(
-        (id) => `arn:aws:bedrock:${region}::foundation-model/${id}`,
-      ),
+      resources: Array.from(resources),
     }),
   );
 }

@@ -9,7 +9,12 @@
  *  - Rejects non-garment uploads (garmentVerified === false).
  */
 
-import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
+import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime';
+import {
+  isAwsRuntimeEnabled,
+  resolveAwsRegion,
+  resolveBedrockModelId,
+} from '../../config/deployed-runtime';
 
 export interface VisualDefectChecklist {
   readonly garmentVerified: boolean;
@@ -112,48 +117,42 @@ export async function inspectGarmentPhoto(params: {
     );
   }
 
-  if (process.env.FOGSHIELD_USE_AWS === 'true' && process.env.BEDROCK_MODEL_ID && params.imageBase64) {
+  const modelId = resolveBedrockModelId();
+  if (isAwsRuntimeEnabled() && modelId && params.imageBase64) {
     try {
-      const client = new BedrockRuntimeClient({ region: process.env.AWS_REGION || 'ap-southeast-1' });
+      const client = new BedrockRuntimeClient({ region: resolveAwsRegion() });
       const prompt =
         'Inspect this uploaded garment trade-in photo and return ONLY valid JSON with these exact 5 booleans: ' +
         '{"garmentVerified": boolean, "seamOrFabricTear": boolean, "stainOrDiscoloration": boolean, "pillingOrLoftFlattening": boolean, "zipperOrClosureDamage": boolean}. ' +
         'Set garmentVerified to false if the image is not clothing, outerwear, shawl, or footwear.';
 
-      const body = JSON.stringify({
-        anthropic_version: 'bedrock-2023-05-31',
-        max_tokens: 200,
-        temperature: 0,
-        messages: [
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'image',
-                source: {
-                  type: 'base64',
-                  media_type: params.mediaType || 'image/jpeg',
-                  data: params.imageBase64,
-                },
-              },
-              { type: 'text', text: prompt },
-            ],
-          },
-        ],
-      });
-
+      const imageFormat: 'jpeg' | 'png' | 'webp' =
+        params.mediaType === 'image/png' ? 'png' : params.mediaType === 'image/webp' ? 'webp' : 'jpeg';
       const resp = await client.send(
-        new InvokeModelCommand({
-          modelId: process.env.BEDROCK_MODEL_ID,
-          contentType: 'application/json',
-          accept: 'application/json',
-          body: new TextEncoder().encode(body),
+        new ConverseCommand({
+          modelId,
+          messages: [
+            {
+              role: 'user',
+              content: [
+                {
+                  image: {
+                    format: imageFormat,
+                    source: { bytes: Buffer.from(params.imageBase64, 'base64') },
+                  },
+                },
+                { text: prompt },
+              ],
+            },
+          ],
+          inferenceConfig: { maxTokens: 200, temperature: 0 },
         }),
       );
-      const parsedResp = JSON.parse(new TextDecoder().decode(resp.body)) as {
-        content?: Array<{ text?: string }>;
-      };
-      const rawText = parsedResp.content?.[0]?.text || '';
+      const rawText =
+        resp.output?.message?.content
+          ?.map((block) => block.text)
+          .filter((t): t is string => Boolean(t))
+          .join('') || '';
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
       if (jsonMatch) {
         const flags = JSON.parse(jsonMatch[0]) as Partial<VisualDefectChecklist>;

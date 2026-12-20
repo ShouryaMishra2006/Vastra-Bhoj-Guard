@@ -8,6 +8,10 @@ applications:
             - npm ci
         build:
           commands:
+            # Amplify Hosting does not expose app/branch env vars to Next.js SSR
+            # route handlers by default; persist the non-secret runtime config into
+            # .env.production before `next build` so server code reads it at runtime.
+            - env | grep -E '^(BHOJGUARD_|FOGSHIELD_|TABLE_|PROOF_PHOTOS_BUCKET=|BEDROCK_MODEL_ID=|FAMILY_.*QUEUE_URL=)' >> .env.production || true
             - npm run typecheck
             - npm run build:next
       artifacts:

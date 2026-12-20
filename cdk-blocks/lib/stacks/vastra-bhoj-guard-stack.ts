@@ -68,6 +68,7 @@ export class VastraBhojGuardStack extends cdk.Stack {
   public readonly api: ApiBlock;
   public readonly webSocket: WebSocketBlock;
   public readonly bhojGuardStateMachine: sfn.StateMachine;
+  public readonly ssrComputeRole: iam.Role;
   public readonly policyStore?: verifiedpermissions.CfnPolicyStore;
 
   constructor(scope: Construct, id: string, props: VastraBhojGuardStackProps) {
@@ -88,7 +89,52 @@ export class VastraBhojGuardStack extends cdk.Stack {
     });
     this.queues = new QueueBlock(this, 'Queues');
 
-    const bedrockModelId = props.bedrockModelId ?? 'amazon.nova-lite-v1:0';
+    const bedrockModelId = props.bedrockModelId ?? 'apac.amazon.nova-lite-v1:0';
+
+    // 1b. Amplify Hosting SSR Compute role. Officially supported role that gives
+    // the managed Next.js server runtime least-privilege access to DynamoDB tables,
+    // S3 presign, SQS family queues, and Bedrock (no wildcard actions or tables).
+    this.ssrComputeRole = new iam.Role(this, 'AmplifySsrComputeRole', {
+      assumedBy: new iam.CompositePrincipal(
+        new iam.ServicePrincipal('amplify.amazonaws.com'),
+        new iam.ServicePrincipal('amplifygen3.amazonaws.com'),
+      ),
+      description:
+        'Amplify Hosting SSR Compute role for Vastra-Bhoj-Guard: least-privilege DynamoDB, S3 presign, SQS, and Bedrock',
+    });
+
+    const ssrDynamoTables = [
+      this.db.userFamilyMembershipTable,
+      this.db.familyMembersTable,
+      this.db.generalCatalogTable,
+      this.db.citySpecificCatalogTable,
+      this.db.destinationReviewsTable,
+      this.db.keywordSearchIndexTable,
+      this.db.gearInventoryUnitsTable,
+      this.db.degradationCasesTable,
+      this.db.knowledgeGraphTable,
+      this.db.activeZoneOrdersTable,
+      this.db.corridorHazardsTable,
+      this.db.webSocketConnectionsTable,
+      this.db.idempotencyLocksTable,
+      this.db.foodBatchesTable,
+    ];
+    for (const table of ssrDynamoTables) {
+      grantScopedTableAccess(table, this.ssrComputeRole, [
+        'dynamodb:GetItem',
+        'dynamodb:PutItem',
+        'dynamodb:UpdateItem',
+        'dynamodb:DeleteItem',
+        'dynamodb:Query',
+        'dynamodb:TransactWriteItems',
+      ]);
+    }
+    grantScopedBucketPrefixAccess(this.storage.proofPhotosBucket, this.ssrComputeRole, 'proof-photos/', [
+      's3:PutObject',
+    ]);
+    this.queues.familyAlertQueue.queue.grantSendMessages(this.ssrComputeRole);
+    this.queues.familyInviteQueue.queue.grantSendMessages(this.ssrComputeRole);
+    grantScopedBedrockInvoke(this.ssrComputeRole, this.region, [bedrockModelId], this.account);
 
     // 2. Amazon Verified Permissions Policy Store + 4 BhojGuard Cedar Forbid Policies
     const enableAvp = props.enableVerifiedPermissions ?? true;
@@ -184,7 +230,7 @@ export class VastraBhojGuardStack extends cdk.Stack {
       },
     });
     grantScopedTableAccess(this.db.foodBatchesTable, bhojguardEvaluateFn, ['dynamodb:PutItem', 'dynamodb:GetItem']);
-    grantScopedBedrockInvoke(bhojguardEvaluateFn, this.region, [bedrockModelId]);
+    grantScopedBedrockInvoke(bhojguardEvaluateFn, this.region, [bedrockModelId], this.account);
     grantScopedBucketPrefixAccess(this.storage.proofPhotosBucket, bhojguardEvaluateFn, 'polly-cache/', [
       's3:PutObject',
       's3:GetObject',
@@ -294,7 +340,7 @@ export class VastraBhojGuardStack extends cdk.Stack {
     grantScopedTableAccess(this.db.generalCatalogTable, conciergeFn, ['dynamodb:Query']);
     grantScopedTableAccess(this.db.citySpecificCatalogTable, conciergeFn, ['dynamodb:Query']);
     grantScopedTableAccess(this.db.gearInventoryUnitsTable, conciergeFn, ['dynamodb:Query']);
-    grantScopedBedrockInvoke(conciergeFn, this.region, [bedrockModelId]);
+    grantScopedBedrockInvoke(conciergeFn, this.region, [bedrockModelId], this.account);
 
     // 6. Unified HTTP API
     this.api = new ApiBlock(this, 'HttpApi', {
@@ -386,5 +432,6 @@ export class VastraBhojGuardStack extends cdk.Stack {
     new cdk.CfnOutput(this, 'BhojGuardStateMachineArn', { value: this.bhojGuardStateMachine.stateMachineArn });
     new cdk.CfnOutput(this, 'HttpApiUrl', { value: this.api.httpApi.apiEndpoint });
     new cdk.CfnOutput(this, 'FogModeWebSocketUrl', { value: this.webSocket.stage.url });
+    new cdk.CfnOutput(this, 'AmplifySsrComputeRoleArn', { value: this.ssrComputeRole.roleArn });
   }
 }

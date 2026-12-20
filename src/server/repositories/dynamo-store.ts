@@ -9,6 +9,7 @@ import {
   UpdateCommand,
 } from '@aws-sdk/lib-dynamodb';
 import { IdempotencyConflictError, OptimisticConcurrencyError } from '../domain/errors';
+import { resolveAwsRegion, resolveTableName } from '../config/deployed-runtime';
 
 export type DynamoItem = Record<string, unknown>;
 
@@ -76,7 +77,7 @@ export class AwsDynamoStore implements IDynamoStore {
   private readonly doc: DynamoDBDocumentClient;
 
   constructor(client?: DynamoDBClient) {
-    const base = client ?? new DynamoDBClient({ region: process.env.AWS_REGION || 'ap-south-1' });
+    const base = client ?? new DynamoDBClient({ region: resolveAwsRegion() });
     this.doc = DynamoDBDocumentClient.from(base, {
       marshallOptions: { removeUndefinedValues: true },
     });
@@ -486,18 +487,38 @@ export class InMemoryDynamoStore implements IDynamoStore {
 }
 
 export const TableNames = {
-  userFamilyMembership: process.env.TABLE_USER_FAMILY_MEMBERSHIP || 'UserFamilyMembershipTable',
-  familyMembers: process.env.TABLE_FAMILY_MEMBERS || 'FamilyMembersTable',
-  generalCatalog: process.env.TABLE_GENERAL_CATALOG || 'GeneralCatalogTable',
-  citySpecificCatalog: process.env.TABLE_CITY_SPECIFIC_CATALOG || 'CitySpecificCatalogTable',
-  destinationReviews: process.env.TABLE_DESTINATION_REVIEWS || 'DestinationReviewsTable',
-  keywordSearchIndex: process.env.TABLE_KEYWORD_SEARCH_INDEX || 'KeywordSearchIndexTable',
-  gearInventoryUnits: process.env.TABLE_GEAR_INVENTORY_UNITS || 'GearInventoryUnitsTable',
-  degradationCases: process.env.TABLE_DEGRADATION_CASES || 'DegradationCasesTable',
-  knowledgeGraph: process.env.TABLE_KNOWLEDGE_GRAPH || 'KnowledgeGraphTable',
-  activeZoneOrders: process.env.TABLE_ACTIVE_ZONE_ORDERS || 'ActiveZoneOrdersTable',
-  corridorHazards: process.env.TABLE_CORRIDOR_HAZARDS || 'CorridorHazardsTable',
-  wsConnections: process.env.TABLE_WS_CONNECTIONS || 'WebSocketConnectionsTable',
-  idempotencyLocks: process.env.TABLE_IDEMPOTENCY_LOCKS || 'IdempotencyLocksTable',
-  foodBatches: process.env.TABLE_FOOD_BATCHES || 'FoodBatchesTable',
+  userFamilyMembership: resolveTableName(
+    'TABLE_USER_FAMILY_MEMBERSHIP',
+    'userFamilyMembership',
+    'UserFamilyMembershipTable',
+  ),
+  familyMembers: resolveTableName('TABLE_FAMILY_MEMBERS', 'familyMembers', 'FamilyMembersTable'),
+  generalCatalog: resolveTableName('TABLE_GENERAL_CATALOG', 'generalCatalog', 'GeneralCatalogTable'),
+  citySpecificCatalog: resolveTableName(
+    'TABLE_CITY_SPECIFIC_CATALOG',
+    'citySpecificCatalog',
+    'CitySpecificCatalogTable',
+  ),
+  destinationReviews: resolveTableName(
+    'TABLE_DESTINATION_REVIEWS',
+    'destinationReviews',
+    'DestinationReviewsTable',
+  ),
+  keywordSearchIndex: resolveTableName(
+    'TABLE_KEYWORD_SEARCH_INDEX',
+    'keywordSearchIndex',
+    'KeywordSearchIndexTable',
+  ),
+  gearInventoryUnits: resolveTableName(
+    'TABLE_GEAR_INVENTORY_UNITS',
+    'gearInventoryUnits',
+    'GearInventoryUnitsTable',
+  ),
+  degradationCases: resolveTableName('TABLE_DEGRADATION_CASES', 'degradationCases', 'DegradationCasesTable'),
+  knowledgeGraph: resolveTableName('TABLE_KNOWLEDGE_GRAPH', 'knowledgeGraph', 'KnowledgeGraphTable'),
+  activeZoneOrders: resolveTableName('TABLE_ACTIVE_ZONE_ORDERS', 'activeZoneOrders', 'ActiveZoneOrdersTable'),
+  corridorHazards: resolveTableName('TABLE_CORRIDOR_HAZARDS', 'corridorHazards', 'CorridorHazardsTable'),
+  wsConnections: resolveTableName('TABLE_WS_CONNECTIONS', 'webSocketConnections', 'WebSocketConnectionsTable'),
+  idempotencyLocks: resolveTableName('TABLE_IDEMPOTENCY_LOCKS', 'idempotencyLocks', 'IdempotencyLocksTable'),
+  foodBatches: resolveTableName('TABLE_FOOD_BATCHES', 'foodBatches', 'FoodBatchesTable'),
 } as const;

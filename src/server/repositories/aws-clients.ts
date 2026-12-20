@@ -1,10 +1,17 @@
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs';
-import { BedrockRuntimeClient, InvokeModelCommand } from '@aws-sdk/client-bedrock-runtime';
+import { BedrockRuntimeClient, ConverseCommand } from '@aws-sdk/client-bedrock-runtime';
 import { ApiGatewayManagementApiClient, PostToConnectionCommand } from '@aws-sdk/client-apigatewaymanagementapi';
 import { fetchLiveCityWeather, type DataSourceBadge } from '../live/open-meteo';
 import type { DestinationWeatherContext } from '../engines/graph-rag';
+import {
+  DEPLOYED_RUNTIME,
+  isAwsRuntimeEnabled,
+  resolveAwsRegion,
+  resolveBedrockModelId,
+  resolveQueueUrl,
+} from '../config/deployed-runtime';
 
 export interface WeatherForecastWithSource extends DestinationWeatherContext {
   readonly dataSource: DataSourceBadge;
@@ -43,7 +50,7 @@ export async function createProofPhotoUploadUrl(params: {
 }): Promise<{ readonly uploadUrl: string; readonly objectKey: string; readonly isMocked: boolean }> {
   const safeName = params.filename.replace(/[^a-zA-Z0-9._-]/g, '_');
   const objectKey = `proof-photos/${params.userSub}/${Date.now()}-${safeName}`;
-  const bucket = process.env.PROOF_PHOTOS_BUCKET;
+  const bucket = process.env.PROOF_PHOTOS_BUCKET || DEPLOYED_RUNTIME.proofPhotosBucket;
 
   if (!bucket) {
     return {
@@ -53,7 +60,7 @@ export async function createProofPhotoUploadUrl(params: {
     };
   }
 
-  const s3 = new S3Client({ region: process.env.AWS_REGION || 'ap-south-1' });
+  const s3 = new S3Client({ region: resolveAwsRegion() });
   const command = new PutObjectCommand({
     Bucket: bucket,
     Key: objectKey,
@@ -70,12 +77,12 @@ export async function publishSqsMessage(
   queueUrlEnvVar: string,
   payload: Record<string, unknown>,
 ): Promise<{ readonly messageId: string; readonly mode: 'AWS_SQS' | 'LOCAL_BUFFER' }> {
-  const queueUrl = process.env[queueUrlEnvVar];
+  const queueUrl = resolveQueueUrl(queueUrlEnvVar);
   if (!queueUrl) {
     return { messageId: `local-sqs-${Date.now()}`, mode: 'LOCAL_BUFFER' };
   }
 
-  const sqs = new SQSClient({ region: process.env.AWS_REGION || 'ap-south-1' });
+  const sqs = new SQSClient({ region: resolveAwsRegion() });
   const res = await sqs.send(
     new SendMessageCommand({
       QueueUrl: queueUrl,
@@ -93,35 +100,33 @@ export async function invokeBedrockConcierge(
   groundedPrompt: string,
   fallbackSummary: string,
 ): Promise<{ readonly narrative: string; readonly provider: 'BEDROCK' | 'GROUNDED_FALLBACK' }> {
-  const modelId = process.env.BEDROCK_MODEL_ID;
-  if (!modelId || process.env.FOGSHIELD_USE_AWS !== 'true') {
+  if (!isAwsRuntimeEnabled()) {
+    return { narrative: fallbackSummary, provider: 'GROUNDED_FALLBACK' };
+  }
+  const modelId = resolveBedrockModelId();
+  if (!modelId) {
     return { narrative: fallbackSummary, provider: 'GROUNDED_FALLBACK' };
   }
 
   try {
-    const client = new BedrockRuntimeClient({ region: process.env.AWS_REGION || 'ap-south-1' });
-    const body = JSON.stringify({
-      anthropic_version: 'bedrock-2023-05-31',
-      max_tokens: 450,
-      temperature: 0.2,
-      messages: [{ role: 'user', content: groundedPrompt }],
-    });
-
+    const client = new BedrockRuntimeClient({ region: resolveAwsRegion() });
     const resp = await client.send(
-      new InvokeModelCommand({
+      new ConverseCommand({
         modelId,
-        contentType: 'application/json',
-        accept: 'application/json',
-        body: new TextEncoder().encode(body),
+        messages: [{ role: 'user', content: [{ text: groundedPrompt }] }],
+        inferenceConfig: { maxTokens: 450, temperature: 0.2 },
       }),
     );
-
-    const decoded = JSON.parse(new TextDecoder().decode(resp.body)) as {
-      content?: Array<{ text?: string }>;
-    };
-    const text = decoded.content?.[0]?.text;
+    const text = resp.output?.message?.content
+      ?.map((block) => block.text)
+      .filter((t): t is string => Boolean(t))
+      .join('')
+      .trim();
+    if (!text) {
+      return { narrative: fallbackSummary, provider: 'GROUNDED_FALLBACK' };
+    }
     return {
-      narrative: text || fallbackSummary,
+      narrative: text,
       provider: 'BEDROCK',
     };
   } catch {
