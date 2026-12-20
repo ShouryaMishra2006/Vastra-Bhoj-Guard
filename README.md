@@ -8,6 +8,80 @@ Built with **Next.js 15 (App Router) + TypeScript + Python 3.12 + AWS CDK (Singl
 
 ---
 
+## System Architecture
+
+```mermaid
+flowchart TB
+  subgraph CLIENT["Vastra-Bhoj-Guard Web App (Next.js 15 SSR · AWS Amplify Hosting · ap-southeast-1)"]
+    direction LR
+    UI1["Food Safety Studio\nLive Weather · Hindi/EN Voice\nBig Text · Zero Sign-In"]
+    UI2["Wear & Pass It On\n5-Point Photo Check\nCycle 0→1→2+ Rental"]
+    UI3["Packing & Catalog\nAnti-Overbuy Concierge\nPast-Traveler Reviews"]
+    UI4["Fog Care · My Trips · SOS\nLive Rider Chat\nOne-Tap Family SOS"]
+  end
+
+  subgraph EDGE["Real-Time Data & AWS API Layer (Single CDK Stack: VastraBhojGuardStack)"]
+    direction LR
+    METEO["Open-Meteo Live API\nCity Temp & Highway Visibility"]
+    HTTP["API Gateway HTTP API\n/bhojguard/*"]
+    WSS["API Gateway WebSocket\nwss://.../prod (Live Fog Sync)"]
+    SSR["Amplify SSR Compute Role\nNext.js Route Handlers"]
+  end
+
+  subgraph ENGINES["Deterministic AI & Science Core (LLMs Narrate Only — Never Decide Safety)"]
+    direction LR
+    E1["FSSAI / FSANZ / FDA / USDA\n+ Ratkowsky Growth Math\n+ Cedar-Parity Hard Blocks\n(e.g. Rice Toxin Lock)"]
+    E2["Case-Based Reasoning (CBR)\nRetrieve→Reuse→Revise→Retain\n90-Case ISO 12947 Benchmark\nLOOCV MAE 3.3% · 98.9% ±10%"]
+    E3["3-Hop Graph Advanced RAG\nCity→Climate→Age→Health\nAnti-Overbuy Guardrails +\nSharded Inverted Search"]
+  end
+
+  subgraph AWS["Serverless AWS State, Async & Storage (ap-southeast-1)"]
+    direction LR
+    SFN["AWS Step Functions\nZero-Cost Wait Timer\nAuto-Compost on Expiry"]
+    DDB["14 DynamoDB Tables\nOCC Version Locks · TTL\nIdempotency · Reviews"]
+    S3["Amazon S3\nPrivate Presigned\nCoat Proof Photos"]
+    SQS["3 Amazon SQS Queues\nFamily SOS · Invites\nNGO Food Claims"]
+    AI["Amazon Bedrock Nova Lite\n& Polly (Graceful Free-Tier\nFallback + Fact-Check)"]
+  end
+
+  CLIENT --> SSR
+  CLIENT --> WSS
+  SSR --> METEO
+  SSR --> HTTP
+  HTTP --> E1
+  SSR --> E2
+  SSR --> E3
+  E1 --> SFN
+  E1 --> DDB
+  E1 --> AI
+  E2 --> DDB
+  E2 --> S3
+  E3 --> DDB
+  E3 --> AI
+  WSS --> DDB
+  SSR --> SQS
+```
+
+---
+
+## Why It's Hard — Engineering Depth
+
+1. **Deterministic Safety Science + Hard Policy Guardrails (Never Trusting LLMs With Safety):**
+   - Food safety is computed deterministically using published **FSSAI / FSANZ / FDA Food Code §3-501.19 & §3-501.15**, **USDA FSIS `>32°C` 1-Hour Rule**, and **Ratkowsky (1982) / ComBase** *Bacillus cereus* growth curves.
+   - Four Cedar guardrails enforce non-negotiable safety locks (e.g., `forbid-reheat-risky-rice` blocks reheating unsafe cooked rice because heat cannot destroy heat-stable toxins; `forbid-donate-expired-batch` locks expired food to compost). Bedrock/Polly only narrate verified numbers and pass a deterministic numeric fact-check.
+2. **Zero-Idle Cost Optimization & Concurrency Safety:**
+   - **Step Functions `waitForTaskToken`** pauses unclaimed food batches for their exact remaining safe seconds at **$0 idle compute**, then atomically transitions them to `COMPOST_BIOGAS` on `States.Timeout`.
+   - **14 DynamoDB On-Demand tables** use **Optimistic Concurrency Control (OCC)** and **idempotency locks** so two NGOs can never double-claim a batch and two travelers can never double-book a circular coat, while **DynamoDB TTL** auto-cleans expired fog hazards.
+   - All regional resources run in one region (`ap-southeast-1`), eliminating cross-region data transfer and keeping full festive-event cost at **~$0.069 (~₹5.90)**.
+3. **Validated Case-Based Reasoning (CBR) & 3-Hop Graph Advanced RAG (Not Arbitrary Numbers):**
+   - Circular garment pricing retrieves the 3 nearest **ISO 12947 / Worn Wear / Decathlon** calibrated cases (`DegradationCasesTable`, 90 cases) and passes Leave-One-Out Cross-Validation at **3.3% MAE / 4.0% RMSE / 98.9% within ±10%**, beating a naive linear baseline (`8.48% MAE`) by **>2.5×**, with strict monotonicity and Retain-loop convergence proofs.
+   - The Packing Concierge traverses a **3-hop DynamoDB adjacency graph** (`City → Climate → Age → HealthConstraint`) to match gear/nutrition and actively suppress heavy items for mild destinations, paired with **consistent-hash sharded inverted keyword search** (zero table scans).
+4. **166 Automated Tests & Honest Cloud Fallbacks:**
+   - **15 Node.js tests** (CBR LOOCV, monotonicity, Graph RAG, sharded search, OCC, idempotency, atomic local rerouting) + **151 Python tests** (food-safety boundaries, Ratkowsky/ComBase parity, Cedar policy matrix, live AWS SDK contract wiring).
+   - On AWS Free Tier accounts where Verified Permissions or Bedrock require activation, the stack automatically runs deterministic in-Lambda Cedar parity and verified EN/HI templates while keeping DynamoDB, Step Functions, API Gateway HTTP/WebSocket, S3 presigned uploads, SQS, Polly, and Amplify SSR 100% live.
+
+---
+
 ## Four Connected Pillars
 
 1. **BhojGuard — Festive Wedding & Holiday Food-Safety Window**
@@ -68,14 +142,18 @@ Every card in the UI displays an explicit **`LIVE`** or **`REPLAY`** badge.
 
 - **Frontend (AWS Amplify Hosting, `WEB_COMPUTE`):** https://main.d1w44cj1zrq153.amplifyapp.com
 - **BhojGuard HTTP API (API Gateway HTTP API -> Python 3.12 Lambdas):** https://7a0w02uxs3.execute-api.ap-southeast-1.amazonaws.com
+- **Fog Care WebSocket API (API Gateway WebSocket):** `wss://qvd3sr9csc.execute-api.ap-southeast-1.amazonaws.com/prod`
 - **Single CDK stack:** `VastraBhojGuardStack` (`ap-southeast-1`, account `029465353899`); endpoint record in `data/deployed_live_endpoints.json`.
-- **Measured live smoke receipts (2026-12-19):**
-  - `POST /bhojguard/evaluate` (also proxied through `https://main.d1w44cj1zrq153.amplifyapp.com/api/bhojguard`): returned a `LIVE_AWS` Execution Receipt in **2.10 s** warm direct (Lambda **856 ms**) / **3.78 s** Lambda receipt through Amplify, with live Step Functions ARN, region and Bedrock/Polly sources.
-  - **5-second Step Functions `waitForTaskToken` timeout:** execution `AMPLIFY-LIVE-TIMEOUT-3-3543d937` transitioned `TaskTimedOut` -> `SUCCEEDED` in **8.22 s**; `GET /bhojguard/batch/{batchId}` returned `COMPOST_BIOGAS` / `TIMED_OUT_TO_COMPOST` with `remainingSafeMinutes: 0` from DynamoDB (`LIVE_DYNAMODB`).
+- **Measured live results & AWS Console receipts (`2026-12-19` – `2026-12-20`):**
+  - **Amplify Hosting CI/CD:** App `d1w44cj1zrq153` Job **11** (`BUILD / DEPLOY / VERIFY: SUCCEED`); all 8 routes return HTTP `200`.
+  - **Live API Latency:** `GET /api/catalog?mode=city&cityId=MANALI` in **530 ms** (`10` items, `3` live DynamoDB reviews); `POST /api/bhojguard` (`COOKED_RICE`, `4.5h`, `DEEP`) returned `verdict=COMPOST_ONLY`, `awsMode=LIVE_AWS`, Lambda **856 ms – 1,969 ms** warm (`2.81 s` end-to-end through Amplify SSR).
+  - **Live CloudWatch Lambda Metrics (`/aws/lambda/VastraBhojGuardStack-BhojGuardEvaluateFn*`, `2026-12-20 12:34:13Z`):** Python `3.12`, **Init Duration: `143.44 ms`**, **Memory Size: `256 MB`**, **Max Memory Used: `98 MB`** across 8 active Lambda log groups.
+  - **Live Step Functions (`BhojGuardSafetyWindowStateMachine410E65FB-kOeU3SAnh9yV`):** 5 active `RUNNING` executions waiting at zero idle compute, plus verified 5-second `waitForTaskToken` timeout (`AMPLIFY-LIVE-TIMEOUT-3-3543d937`) transitioning `TaskTimedOut` → `SUCCEEDED` in **8.22 s** and writing `COMPOST_BIOGAS` (`remainingSafeMinutes: 0`) to DynamoDB.
+  - **Live DynamoDB Active Tables (`ap-southeast-1`):** `FoodBatches` (`6` items), `DegradationCases` (`90` calibrated cases), `KnowledgeGraph` (`101` nodes/edges), `DestinationReviews` (`3` traveler reviews) — all `ACTIVE` on-demand.
   - **DynamoDB conditional claim:** first claim returned `200 CLAIMED` with Cedar `ALLOW` (`permit-safe-food-actions`); second claim by a different NGO returned **`409`** (`DynamoDB ConditionalCheckFailedException`) — double-claim is impossible.
   - **Cedar deny guardrail:** expired-batch `donate` returned **`403`** with `forbid-donate-expired-batch` — expired batches can only be composted/bio-gasified.
   - **Amazon Polly + S3 cache:** live EN (`Kajal`) and HI (`Aditi`) audio synthesized, SHA-256 cached under `polly-cache/` in the strictly private proof bucket (block public access all enabled, TLS-only bucket policy), served through 15-minute presigned URLs (`cacheHit: true` on repeat evaluations).
-  - **Amplify SSR secondary features (live AWS):** Amplify Hosting `computeRoleArn` is wired to `AmplifySsrComputeRole`, and `amplify.yml` writes the non-secret runtime vars into `.env.production` before `next build` (with committed table/queue/bucket fallbacks in `data/deployed_live_endpoints.json`). Catalog, circular trade-in/CBR, family, fog-mode, and personal-space routes read/write live DynamoDB, publish SQS (`AWS_SQS`), and issue private-S3 presigned uploads (`isMocked: false`) instead of the in-memory fallback. Verified against the deployed tables: catalog review row persisted, hazard row persisted, family-alert queue depth `1`, presigned PUT `200` and `HeadObject` `64` bytes.
+  - **Amplify SSR secondary features (live AWS):** Amplify Hosting `computeRoleArn` is wired to `AmplifySsrComputeRole`, and `amplify.yml` writes the non-secret runtime vars into `.env.production` before `next build` (with committed table/queue/bucket/WebSocket fallbacks in `data/deployed_live_endpoints.json`). Catalog, circular trade-in/CBR, family, fog-mode, and personal-space routes read/write live DynamoDB, publish SQS (`AWS_SQS`), and issue private-S3 presigned uploads (`isMocked: false`) instead of the in-memory fallback. Verified against the deployed tables: catalog review row persisted, hazard row persisted, family-alert queue depth `1`, presigned PUT `200` and `HeadObject` `64` bytes.
 - **Free-tier deployment notes:** This new AWS account is on the **Free Tier** plan. **Amazon Verified Permissions** returned `AccessDeniedException` ("needs a subscription for the service") and **Amazon Bedrock** returned `ValidationException` / `authorizationStatus: NOT_AUTHORIZED`; `PutUseCaseForModelAccess` also returned "Your account is not authorized... Please create a support case". The deployed stack therefore uses `ENABLE_AVP=false`, enforcing the identical 4 Cedar policies through the in-Lambda parity evaluator (`LOCAL_CEDAR_ENGINE`), and Bedrock falls back deterministically to verified EN/HI templates (`TEMPLATE_FALLBACK`, `fact_check_passed: true`). Both Amazon Polly voices and the S3 cache are live, and secondary features are live on DynamoDB/SQS/S3. The Node/SSR Bedrock clients now use the Converse API with the `apac.amazon.nova-lite-v1:0` cross-region inference profile; in an account with AVP + Bedrock access, the default `ENABLE_AVP=true` deploys the Verified Permissions policy store/policies and the already-granted Nova Lite Converse path activates without code changes.
 
 ---
