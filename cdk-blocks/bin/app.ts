@@ -10,7 +10,7 @@ const env: cdk.Environment = {
 
 const allowedOrigins = [
   'http://localhost:3000',
-  process.env.AMPLIFY_APP_URL || 'https://main.vastrabhojguard.amplifyapp.com',
+  process.env.AMPLIFY_APP_URL || 'https://main.d1w44cj1zrq153.amplifyapp.com',
 ];
 
 new VastraBhojGuardStack(app, 'VastraBhojGuardStack', {

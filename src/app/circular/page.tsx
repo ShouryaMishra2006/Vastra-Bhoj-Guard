@@ -18,6 +18,8 @@ export default function CircularPage() {
   const [originalPriceInr, setOriginalPriceInr] = useState(2600);
   const [s3ProofKey, setS3ProofKey] = useState<string | null>(null);
   const [photoName, setPhotoName] = useState<string | null>(null);
+  const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [checklist, setChecklist] = useState<VisualDefectChecklist>({
     garmentVerified: true,
     seamOrFabricTear: false,
@@ -68,45 +70,66 @@ export default function CircularPage() {
 
   async function handlePresignUpload(file: File) {
     setPhotoName(file.name);
-    const res = await fetch('/api/circular', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'PRESIGN_PROOF',
-        filename: file.name,
-        contentType: file.type || 'image/jpeg',
-      }),
-    });
-    const data = await res.json();
-    if (res.ok && data.uploadUrl) {
-      await fetch(data.uploadUrl, {
+    setUploadingPhoto(true);
+    setFeedback(null);
+    setValuation(null);
+    try {
+      // Read local preview + base64 immediately so the garment thumbnail appears right away
+      const resultStr = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+        reader.onerror = () => reject(new Error('Could not read the selected photo.'));
+        reader.readAsDataURL(file);
+      });
+      if (resultStr) setPhotoPreviewUrl(resultStr);
+
+      const res = await fetch('/api/circular', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'PRESIGN_PROOF',
+          filename: file.name,
+          contentType: file.type || 'image/jpeg',
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.uploadUrl) {
+        throw new Error(data.error || 'Could not prepare upload URL.');
+      }
+
+      const putRes = await fetch(data.uploadUrl, {
         method: 'PUT',
         headers: { 'Content-Type': file.type || 'image/jpeg' },
         body: file,
       });
+      if (!putRes.ok) {
+        throw new Error(
+          `Private photo upload failed (${putRes.status}). Check your connection and try again.`,
+        );
+      }
       setS3ProofKey(data.objectKey);
 
-      // Read base64 for Bedrock Vision inspection (when AWS enabled)
-      const reader = new FileReader();
-      reader.onload = async () => {
-        const resultStr = typeof reader.result === 'string' ? reader.result : '';
-        const base64 = resultStr.includes(',') ? resultStr.split(',')[1] : undefined;
-        const mediaType =
-          file.type === 'image/png' || file.type === 'image/webp' ? file.type : 'image/jpeg';
-        const insp = await inspectPhotoChecklist(checklist, {
-          filename: file.name,
-          imageBase64: base64,
-          mediaType,
-        });
-        if (insp?.conditionGrade === 'REJECTED_NON_GARMENT') {
-          setFeedback(insp.summary);
-        } else {
-          setFeedback(
-            `Proof photo uploaded privately (${data.isMocked ? 'Saved here' : 'Saved safely'}) and checked.`,
-          );
-        }
-      };
-      reader.readAsDataURL(file);
+      const base64 = resultStr.includes(',') ? resultStr.split(',')[1] : undefined;
+      const mediaType =
+        file.type === 'image/png' || file.type === 'image/webp' ? file.type : 'image/jpeg';
+      const insp = await inspectPhotoChecklist(checklist, {
+        filename: file.name,
+        imageBase64: base64,
+        mediaType,
+      });
+      if (insp?.conditionGrade === 'REJECTED_NON_GARMENT') {
+        setFeedback(insp.summary);
+      } else {
+        setFeedback(
+          `Garment photo uploaded to private storage (${data.isMocked ? 'Local Dev' : 'Amazon S3'}) and verified.`,
+        );
+      }
+    } catch (err) {
+      setFeedback(
+        err instanceof Error ? err.message : 'Could not upload garment photo. Please try again.',
+      );
+    } finally {
+      setUploadingPhoto(false);
     }
   }
 
@@ -341,19 +364,43 @@ export default function CircularPage() {
           </label>
 
           {/* Private Photo Upload */}
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-black bg-white p-4 text-xs font-bold text-black hover:border-neutral-950">
-            <Upload className="h-4 w-4" />
-            {s3ProofKey ? `Uploaded: ${photoName || s3ProofKey}` : 'Add A Photo'}
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) void handlePresignUpload(file);
-              }}
-            />
-          </label>
+          <div className="space-y-3">
+            <label className="btn-press flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-neutral-400 bg-neutral-50 p-4 text-xs font-bold text-black hover:border-black">
+              <Upload className="h-4 w-4" />
+              {uploadingPhoto
+                ? 'Uploading to private storage...'
+                : s3ProofKey
+                  ? `Uploaded: ${photoName || s3ProofKey}`
+                  : 'Add A Garment Photo'}
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) void handlePresignUpload(file);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+
+            {photoPreviewUrl && (
+              <div className="flex items-center gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={photoPreviewUrl}
+                  alt={photoName || 'Uploaded winter garment'}
+                  className="winter-photo h-16 w-16 rounded-xl object-cover border border-neutral-300 shrink-0"
+                />
+                <div className="min-w-0 text-xs">
+                  <div className="truncate font-bold text-black">{photoName}</div>
+                  <div className="font-mono-tech text-[11px] text-neutral-600">
+                    Stored privately · Ready for trade-in check
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Auditable 5-Check Defect Checklist */}
           <div className="rounded-2xl border border-neutral-200 bg-white p-4 space-y-2.5">
