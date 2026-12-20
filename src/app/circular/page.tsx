@@ -32,6 +32,13 @@ export default function CircularPage() {
   const [upgradeOptions, setUpgradeOptions] = useState<
     Array<{ unit: GearInventoryUnit; upgradeCheck: UpgradeCheckResult }>
   >([]);
+  const [upgradingUnitId, setUpgradingUnitId] = useState<string | null>(null);
+  const [upgradeSuccess, setUpgradeSuccess] = useState<{
+    unitTitle: string;
+    netPayableInr: number;
+    pooledUnitId: string;
+    cityZone: string;
+  } | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   async function loadInventory(zone = cityZone) {
@@ -134,6 +141,8 @@ export default function CircularPage() {
   }
 
   async function runValuation() {
+    setUpgradeSuccess(null);
+    setFeedback(null);
     const insp = inspection ?? (await inspectPhotoChecklist(checklist));
     if (!insp || insp.conditionGrade === 'REJECTED_NON_GARMENT') {
       setFeedback(insp?.summary || 'Please verify a real winter garment photo before requesting trade-in credit.');
@@ -158,38 +167,59 @@ export default function CircularPage() {
     if (res.ok) {
       setValuation(data.valuation);
       setUpgradeOptions(data.upgradeOptions ?? []);
+    } else {
+      setFeedback(data.error || 'Could not calculate trade-in value.');
     }
   }
 
   async function executeUpgrade(unit: GearInventoryUnit) {
+    if (upgradingUnitId) return;
     const score = inspection?.inspectionScore ?? 0.8;
-    const res = await fetch('/api/circular', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'EXECUTE_TRADE_IN_UPGRADE',
-        cityZone: unit.cityZone,
-        oldGearTitle: `Used ${fabricType.replace('_', ' ')} Winter Gear`,
-        oldGearFabricType: fabricType,
-        monthsUsed,
-        tripCount,
-        climateProfile: cityZone === 'MANALI' ? 'SUBZERO_FOG_WINDY' : 'MILD_WINTER_DRY',
-        s3ProofInspectionScore: score,
-        oldGearOriginalPriceInr: originalPriceInr,
-        targetSkuId: unit.skuId,
-        targetUnitId: unit.unitId,
-        targetCycleCount: unit.cycleCount,
-        targetExpectedVersion: unit.version,
-      }),
-    });
-    const data = await res.json();
-    if (res.ok) {
+    setUpgradingUnitId(unit.unitId);
+    setUpgradeSuccess(null);
+    setFeedback(null);
+    try {
+      const res = await fetch('/api/circular', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'EXECUTE_TRADE_IN_UPGRADE',
+          cityZone: unit.cityZone,
+          oldGearTitle: `Used ${fabricType.replace('_', ' ')} Winter Gear`,
+          oldGearFabricType: fabricType,
+          monthsUsed,
+          tripCount,
+          climateProfile: cityZone === 'MANALI' ? 'SUBZERO_FOG_WINDY' : 'MILD_WINTER_DRY',
+          s3ProofInspectionScore: score,
+          oldGearOriginalPriceInr: originalPriceInr,
+          targetSkuId: unit.skuId,
+          targetUnitId: unit.unitId,
+          targetCycleCount: unit.cycleCount,
+          targetExpectedVersion: unit.version,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        const message = `Upgrade confirmed! Net payable: ₹${data.netPayableInr}. Your traded-in gear joined the ${String(unit.cityZone).replace('_', ' ')} circular pool (${data.pooledTradeInUnit.unitId}) at ₹${data.pooledTradeInUnit.currentRentalPriceInr}/trip.`;
+        setFeedback(message);
+        setUpgradeSuccess({
+          unitTitle: unit.title,
+          netPayableInr: data.netPayableInr,
+          pooledUnitId: data.pooledTradeInUnit.unitId,
+          cityZone: unit.cityZone,
+        });
+        setUpgradeOptions((prev) => prev.filter((opt) => opt.unit.unitId !== unit.unitId));
+        await loadInventory(unit.cityZone as 'MANALI' | 'GORAKHPUR' | 'NEW_DELHI');
+      } else {
+        setFeedback(data.error || `Upgrade could not be completed (${res.status}). Please recalculate and try again.`);
+        await loadInventory(unit.cityZone as 'MANALI' | 'GORAKHPUR' | 'NEW_DELHI');
+      }
+    } catch (err) {
       setFeedback(
-        `Upgrade confirmed! Net payable: ₹${data.netPayableInr}. Your traded-in gear has joined the local circular pool (${data.pooledTradeInUnit.unitId}) at ₹${data.pooledTradeInUnit.currentRentalPriceInr}/trip.`,
+        err instanceof Error ? err.message : 'Network error while completing upgrade. Please try again.',
       );
-      await loadInventory(cityZone);
-    } else {
-      setFeedback(data.error || 'Upgrade could not be completed.');
+    } finally {
+      setUpgradingUnitId(null);
     }
   }
 
@@ -499,10 +529,37 @@ export default function CircularPage() {
                 </div>
               </details>
 
+              {upgradeSuccess && (
+                <div className="flex items-start gap-2.5 rounded-xl border-2 border-black bg-black p-3.5 text-xs text-white">
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
+                  <div className="space-y-0.5">
+                    <div className="font-extrabold">
+                      Upgrade confirmed · {upgradeSuccess.unitTitle} reserved
+                    </div>
+                    <div className="text-neutral-200">
+                      You paid only ₹{upgradeSuccess.netPayableInr} difference. Your traded-in coat joined the{' '}
+                      {upgradeSuccess.cityZone.replace('_', ' ')} circular pool as{' '}
+                      <span className="font-mono-tech">{upgradeSuccess.pooledUnitId}</span>.
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {feedback && !upgradeSuccess && (
+                <div className="rounded-xl border border-neutral-300 bg-neutral-50 p-3 text-xs font-semibold text-black">
+                  {feedback}
+                </div>
+              )}
+
               <div className="space-y-2 pt-1">
                 <div className="text-xs font-extrabold uppercase tracking-wider text-neutral-600">
                   Upgrade Eligibility (Item Price Must Be ≥ ₹{valuation.degradedTradeInValueInr})
                 </div>
+                {upgradeOptions.length === 0 && (
+                  <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-600">
+                    No upgrade units available in this city right now. Check back soon or switch cities.
+                  </div>
+                )}
                 {upgradeOptions.map(({ unit, upgradeCheck }) => (
                   <div
                     key={unit.unitId}
@@ -524,11 +581,16 @@ export default function CircularPage() {
                     </div>
                     <button
                       type="button"
-                      disabled={!upgradeCheck.allowed}
+                      disabled={!upgradeCheck.allowed || upgradingUnitId !== null}
                       onClick={() => void executeUpgrade(unit)}
                       className="inline-flex items-center gap-1 rounded-full bg-black px-3.5 py-1.5 font-bold text-white disabled:bg-neutral-300"
                     >
-                      Upgrade <ArrowUpRight className="h-3.5 w-3.5" />
+                      {upgradingUnitId === unit.unitId
+                        ? 'Upgrading...'
+                        : upgradeCheck.allowed
+                          ? 'Upgrade'
+                          : 'Not eligible'}{' '}
+                      {upgradingUnitId !== unit.unitId && <ArrowUpRight className="h-3.5 w-3.5" />}
                     </button>
                   </div>
                 ))}
