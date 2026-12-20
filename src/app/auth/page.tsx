@@ -1,5 +1,7 @@
 'use client';
 
+import { SnowmanGuide } from '@/components/ambient/SnowmanGuide';
+
 import React, { useEffect, useState } from 'react';
 import { KeyRound, LogIn, LogOut, ShieldCheck, UserPlus } from 'lucide-react';
 import type { UserSession } from '@/server/domain/types';
@@ -92,9 +94,12 @@ export default function AuthPage() {
   return (
     <div className="mx-auto max-w-xl space-y-6">
       <div className="rounded-2xl border p-6 shadow-sm" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}>
-        <div className="flex items-center gap-2">
-          <ShieldCheck className="h-6 w-6 text-black" />
-          <h1 className="text-2xl font-bold">Welcome</h1>
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <ShieldCheck className="h-6 w-6 text-black" />
+            <h1 className="text-2xl font-black">Welcome</h1>
+          </div>
+          <SnowmanGuide mood="help" className="h-16 w-16 shrink-0" />
         </div>
         <p className="mt-1 text-sm opacity-80">
           Just your name, email and password. We send a short code to your email.
