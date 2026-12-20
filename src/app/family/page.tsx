@@ -1,5 +1,7 @@
 'use client';
 
+import { SnowmanGuide } from '@/components/ambient/SnowmanGuide';
+
 import React, { useEffect, useState } from 'react';
 import { Mail, PlusCircle, Users } from 'lucide-react';
 import type { FamilyGroupMembership, FamilyMemberRecord } from '@/server/domain/types';
@@ -94,22 +96,23 @@ export default function FamilyPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Family &amp; Wedding Event Groups</h1>
-        <p className="text-sm opacity-80">
-          O(1) lookups in both directions (`UserFamilyMembership` + `FamilyMembers`) so travelers can belong to multiple family groups simultaneously.
-        </p>
-      </div>
+        <div className="flex items-center gap-4">
+          <SnowmanGuide mood="help" className="h-20 w-20 shrink-0" />
+          <div>
+            <h1 className="font-display text-2xl font-black">Family &amp; Friends</h1>
+            <p className="mt-1 text-sm text-black/70">Make a group. Invite your people. Stay close on the road.</p>
+          </div>
+        </div>
 
       {feedback && (
-        <div className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-sm font-semibold text-sky-950">
+        <div className="rounded-xl border border-black bg-white p-3 text-sm font-semibold text-black">
           {feedback}
         </div>
       )}
 
       <div className="grid gap-6 md:grid-cols-3">
         <form onSubmit={handleCreateGroup} className="space-y-3 rounded-2xl border p-5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}>
-          <h2 className="flex items-center gap-2 font-bold"><PlusCircle className="h-5 w-5 text-sky-700" /> Create Family Group</h2>
+          <h2 className="flex items-center gap-2 font-bold"><PlusCircle className="h-5 w-5 text-black" /> Create Group</h2>
           <input
             required
             value={newGroupName}
@@ -117,18 +120,18 @@ export default function FamilyPage() {
             placeholder="e.g., Parents Manali Escort"
             className="w-full rounded-xl border px-3 py-2"
           />
-          <button type="submit" className="w-full rounded-xl bg-sky-700 px-4 py-2.5 font-bold text-white hover:bg-sky-800">
+          <button type="submit" className="w-full rounded-xl bg-black px-4 py-2.5 font-bold text-white hover:opacity-80">
             Create Group
           </button>
         </form>
 
         <form onSubmit={handleJoinGroup} className="space-y-3 rounded-2xl border p-5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}>
-          <h2 className="flex items-center gap-2 font-bold"><Users className="h-5 w-5 text-emerald-700" /> Join Another Group</h2>
+          <h2 className="flex items-center gap-2 font-bold"><Users className="h-5 w-5 text-black" /> Join A Group</h2>
           <input
             required
             value={joinGroupId}
             onChange={(e) => setJoinGroupId(e.target.value)}
-            placeholder="Group ID"
+            placeholder="Group Code"
             className="w-full rounded-xl border px-3 py-2 text-sm"
           />
           <input
@@ -138,13 +141,13 @@ export default function FamilyPage() {
             placeholder="Group Name"
             className="w-full rounded-xl border px-3 py-2 text-sm"
           />
-          <button type="submit" className="w-full rounded-xl bg-emerald-700 px-4 py-2.5 font-bold text-white hover:bg-emerald-800">
-            Join Group (Multi-Group)
+          <button type="submit" className="w-full rounded-xl bg-black px-4 py-2.5 font-bold text-white hover:opacity-80">
+            Join Group
           </button>
         </form>
 
         <form onSubmit={handleInvite} className="space-y-3 rounded-2xl border p-5" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}>
-          <h2 className="flex items-center gap-2 font-bold"><Mail className="h-5 w-5 text-amber-700" /> Invite a Family Member</h2>
+          <h2 className="flex items-center gap-2 font-bold"><Mail className="h-5 w-5 text-black" /> Invite Someone</h2>
           <select
             value={selectedGroup}
             onChange={(e) => setSelectedGroup(e.target.value)}
@@ -162,7 +165,7 @@ export default function FamilyPage() {
             placeholder="relative@example.com"
             className="w-full rounded-xl border px-3 py-2"
           />
-          <button type="submit" className="w-full rounded-xl bg-amber-500 px-4 py-2.5 font-bold text-black hover:bg-amber-400">
+          <button type="submit" className="w-full rounded-xl bg-black px-4 py-2.5 font-bold text-black hover:bg-black">
             Send Family Invite
           </button>
         </form>
@@ -178,7 +181,7 @@ export default function FamilyPage() {
                   <h3 className="text-lg font-bold">{g.groupName}</h3>
                   <div className="font-mono text-xs opacity-70">{g.groupId} • Role: {g.role}</div>
                 </div>
-                <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-bold text-sky-800">
+                <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-black">
                   {g.members.length} member(s)
                 </span>
               </div>
@@ -186,7 +189,7 @@ export default function FamilyPage() {
                 {g.members.map((m) => (
                   <li key={m.userSub} className="flex items-center justify-between">
                     <span>{m.name} ({m.email})</span>
-                    <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-semibold">{m.role}</span>
+                    <span className="rounded bg-white px-2 py-0.5 text-xs font-semibold">{m.role}</span>
                   </li>
                 ))}
               </ul>

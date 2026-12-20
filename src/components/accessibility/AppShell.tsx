@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  AlertTriangle,
   Briefcase,
   Compass,
   Eye,
@@ -22,15 +22,16 @@ import {
 } from 'lucide-react';
 import { useSeniorMode } from '@/hooks/useSeniorMode';
 import { useSpeechAlerts } from '@/hooks/useSpeechAlerts';
+import { SnowmanGuide } from '@/components/ambient/SnowmanGuide';
 
 const NAV_LINKS = [
   { href: '/', label: 'BhojGuard', icon: ShieldCheck },
-  { href: '/circular', label: 'Wear & Pass-It-On', icon: Recycle },
-  { href: '/fog-mode', label: 'Fog Safety', icon: AlertTriangle },
-  { href: '/concierge', label: 'Packing Guide', icon: Compass },
+  { href: '/circular', label: 'Wear & Pass On', icon: Recycle },
+  { href: '/fog-mode', label: 'Fog Care', icon: Mountain },
+  { href: '/concierge', label: 'Packing', icon: Compass },
   { href: '/catalog', label: 'Winter Gear', icon: ShoppingBag },
   { href: '/personal', label: 'My Space', icon: Briefcase },
-  { href: '/family', label: 'Family Groups', icon: Users },
+  { href: '/family', label: 'Family', icon: Users },
   { href: '/auth', label: 'Sign In', icon: HeartHandshake },
 ];
 
@@ -58,17 +59,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           corridorId: sosCorridor,
           hazardType: 'DENSE_FOG_BLACKSPOT',
           visibilityMeters: 25,
-          description: 'One-Tap Traveler SOS: Dense fog (< 50m visibility) or roadside assistance needed. Family Group notified.',
+          description: 'Traveler needs help in dense fog.',
           triggerSosFamilyAlert: true,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Could not send SOS alert');
-      const msg = `SOS alert sent for ${sosCorridor}. Your family group and our 24/7 support desk have been notified.`;
+      if (!res.ok) throw new Error('Could not send your message');
+      const msg = 'Help is on the way. Your family has been told.';
       setSosStatus(msg);
       speakAlert(msg, true);
-    } catch (err) {
-      setSosStatus(err instanceof Error ? err.message : 'Unable to send SOS alert right now.');
+    } catch {
+      setSosStatus('We could not send your message. Please call us.');
     } finally {
       setSosSubmitting(false);
     }
@@ -76,20 +77,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header
-        className="sticky top-0 z-30 border-b backdrop-blur-md"
-        style={{
-          backgroundColor: 'rgba(255, 255, 255, 0.92)',
-          borderColor: 'var(--border-color)',
-        }}
-      >
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+      <header className="sticky top-0 z-30 border-b-2 border-black bg-white">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <Link href="/" className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-950 text-white">
-              <Mountain className="h-4.5 w-4.5" />
-            </span>
-            <span className="text-base font-extrabold tracking-[0.14em] uppercase text-neutral-950">
-              VASTRA BHOJ
+            <Image src="/bhojguard-logo.svg" alt="BhojGuard" width={36} height={42} />
+            <span className="text-base font-black uppercase tracking-[0.14em] text-black">
+              BhojGuard
             </span>
           </Link>
 
@@ -100,10 +93,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
-                    active
-                      ? 'bg-neutral-950 text-white'
-                      : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950'
+                  className={`rounded-full px-3.5 py-1.5 text-sm font-bold transition ${
+                    active ? 'bg-black text-white' : 'text-black hover:bg-black hover:text-white'
                   }`}
                 >
                   {item.label}
@@ -111,10 +102,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               );
             })}
             <details className="relative">
-              <summary className="cursor-pointer list-none rounded-full px-3.5 py-1.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100 hover:text-neutral-950 [&::-webkit-details-marker]:hidden">
+              <summary className="cursor-pointer list-none rounded-full px-3.5 py-1.5 text-sm font-bold text-black transition hover:bg-black hover:text-white [&::-webkit-details-marker]:hidden">
                 More ▾
               </summary>
-              <div className="absolute right-0 z-40 mt-2 w-48 rounded-2xl border border-neutral-200 bg-white p-1.5 shadow-lg">
+              <div className="absolute right-0 z-40 mt-2 w-44 rounded-2xl border-2 border-black bg-white p-1.5">
                 {SECONDARY_NAV_LINKS.map((item) => {
                   const active = pathname === item.href;
                   const Icon = item.icon;
@@ -122,13 +113,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       key={item.href}
                       href={item.href}
-                      className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition ${
-                        active
-                          ? 'bg-neutral-950 text-white'
-                          : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950'
+                      className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-bold transition ${
+                        active ? 'bg-black text-white' : 'text-black hover:bg-black hover:text-white'
                       }`}
                     >
-                      <Icon className="h-3.5 w-3.5" />
+                      <Icon className="h-4 w-4" />
                       {item.label}
                     </Link>
                   );
@@ -142,43 +131,38 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={toggleSeniorMode}
               aria-pressed={seniorMode}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
-                seniorMode
-                  ? 'border-black bg-amber-300 text-black'
-                  : 'border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-100'
+              className={`inline-flex items-center gap-1.5 rounded-full border-2 border-black px-3 py-1.5 text-xs font-bold transition ${
+                seniorMode ? 'bg-black text-white' : 'bg-white text-black hover:bg-black hover:text-white'
               }`}
             >
               <Eye className="h-3.5 w-3.5" />
-              {seniorMode ? 'Large Text: ON' : 'Large Text'}
+              {seniorMode ? 'Big Text: On' : 'Big Text'}
             </button>
 
             <button
               type="button"
               onClick={() => {
                 toggleAudioEnabled();
-                if (!audioEnabled) {
-                  speakAlert('Spoken safety alerts are now turned on.');
-                }
+                if (!audioEnabled) speakAlert('Sound is on.');
               }}
               aria-pressed={audioEnabled}
-              className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 hover:bg-neutral-100"
+              className="inline-flex items-center gap-1.5 rounded-full border-2 border-black bg-white px-3 py-1.5 text-xs font-bold text-black hover:bg-black hover:text-white"
             >
-              {audioEnabled ? <Volume2 className="h-3.5 w-3.5 text-neutral-950" /> : <VolumeX className="h-3.5 w-3.5 text-neutral-500" />}
-              <span className="hidden sm:inline">{audioEnabled ? 'Audio ON' : 'Muted'}</span>
+              {audioEnabled ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">{audioEnabled ? 'Sound On' : 'Sound Off'}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSosOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-neutral-800"
+              className="inline-flex items-center gap-1.5 rounded-full bg-black px-4 py-2 text-xs font-bold text-white hover:opacity-80"
             >
-              <LifeBuoy className="h-3.5 w-3.5 text-red-400" />
-              24/7 Support &amp; SOS
+              <LifeBuoy className="h-3.5 w-3.5" />
+              Help
             </button>
           </div>
         </div>
 
-        {/* Mobile / tablet compact nav */}
         <nav className="mx-auto flex lg:hidden max-w-7xl gap-1 overflow-x-auto px-4 pb-2.5">
           {NAV_LINKS.map((item) => {
             const active = pathname === item.href;
@@ -187,10 +171,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-                  active
-                    ? 'bg-neutral-950 text-white'
-                    : 'text-neutral-700 hover:bg-neutral-100'
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                  active ? 'bg-black text-white' : 'text-black hover:bg-black hover:text-white'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
@@ -204,86 +186,59 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
 
       {sosOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="24/7 Human Support and SOS Drawer"
-          className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs"
-        >
-          <div
-            className="flex h-full w-full max-w-md flex-col justify-between border-l p-6 shadow-2xl overflow-y-auto"
-            style={{
-              backgroundColor: 'var(--bg-surface)',
-              borderColor: 'var(--border-color)',
-            }}
-          >
+        <div role="dialog" aria-modal="true" aria-label="Help" className="fixed inset-0 z-50 flex justify-end bg-black/70">
+          <div className="flex h-full w-full max-w-md flex-col justify-between overflow-y-auto border-l-2 border-black bg-white p-6">
             <div className="space-y-5">
-              <div className="flex items-center justify-between border-b pb-3">
+              <div className="flex items-center justify-between border-b-2 border-black pb-3">
                 <div className="flex items-center gap-2">
-                  <LifeBuoy className="h-6 w-6 text-red-700" />
-                  <h2 className="font-display text-xl font-bold">24/7 Human Support &amp; SOS</h2>
+                  <LifeBuoy className="h-6 w-6" />
+                  <h2 className="font-display text-xl font-black">We Are Here To Help</h2>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSosOpen(false)}
-                  className="rounded-full border p-2 hover:bg-neutral-100"
-                  aria-label="Close Support Drawer"
-                >
+                <button type="button" onClick={() => setSosOpen(false)} className="rounded-full border-2 border-black p-2" aria-label="Close help">
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
-              <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-red-950">
-                <p className="font-bold">24/7 Winter Travel &amp; Food Safety Helpline</p>
-                <p className="mt-1 text-sm">
-                  Speak right away with a live coordinator for dense highway fog delays, senior assistance, hotel delivery changes, or urgent food-rescue pickups.
-                </p>
-                <a
-                  href="tel:+911800112026"
-                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-neutral-950 px-4 py-3 font-bold text-white hover:bg-neutral-800"
-                >
-                  <PhoneCall className="h-5 w-5" />
-                  Call 24/7 Toll-Free: 1800-11-2026
-                </a>
+              <div className="flex items-center gap-4 rounded-2xl border-2 border-black p-4">
+                <SnowmanGuide mood="help" className="h-20 w-20 shrink-0" />
+                <div>
+                  <p className="font-black">Talk to a real person</p>
+                  <p className="mt-1 text-sm">Any hour. For fog, food, or a ride.</p>
+                  <a href="tel:+911800112026" className="mt-3 inline-flex items-center gap-2 rounded-full bg-black px-4 py-2 text-sm font-bold text-white">
+                    <PhoneCall className="h-4 w-4" /> Call 1800-11-2026
+                  </a>
+                </div>
               </div>
 
-              <div className="space-y-3 rounded-2xl border p-4">
-                <h3 className="font-bold">One-Tap Highway SOS &amp; Family Alert</h3>
-                <p className="text-sm opacity-80">
-                  Sends a temporary fog hazard alert to nearby travelers on your highway and notifies everyone in your family group immediately.
-                </p>
-                <label className="block text-sm font-semibold">
-                  Highway / Route
+              <div className="space-y-3 rounded-2xl border-2 border-black p-4">
+                <h3 className="font-black">Need help on the road?</h3>
+                <p className="text-sm">Press once. We will tell your family and nearby travellers.</p>
+                <label className="block text-sm font-bold">
+                  Your road
                   <select
                     value={sosCorridor}
                     onChange={(e) => setSosCorridor(e.target.value)}
-                    className="mt-1 w-full rounded-xl border px-3 py-2"
+                    className="mt-1 w-full rounded-xl border-2 border-black bg-white px-3 py-2"
                   >
-                    <option value="GKP-NDLS-NH27">NH-27 (Gorakhpur – Barabanki – Lucknow)</option>
-                    <option value="YAMUNA-NH44-MANALI">Yamuna Expressway &amp; NH-44 toward Manali</option>
-                    <option value="NDLS-JCT-APPROACH">New Delhi Ring &amp; NCR Approach</option>
+                    <option value="GKP-NDLS-NH27">NH-27 · Gorakhpur to Lucknow</option>
+                    <option value="YAMUNA-NH44-MANALI">NH-44 · towards Manali</option>
+                    <option value="NDLS-JCT-APPROACH">Delhi ring road</option>
                   </select>
                 </label>
-
                 <button
                   type="button"
                   disabled={sosSubmitting}
                   onClick={triggerOneTapSos}
-                  className="w-full rounded-xl bg-red-700 px-4 py-3 font-bold text-white hover:bg-red-800 disabled:opacity-60"
+                  className="w-full rounded-full bg-black px-4 py-3 font-bold text-white disabled:opacity-60"
                 >
-                  {sosSubmitting ? 'Sending SOS Alert...' : 'ONE-TAP SOS: Alert Family & Nearby Travelers'}
+                  {sosSubmitting ? 'Sending...' : 'Ask For Help'}
                 </button>
-
-                {sosStatus && (
-                  <div className="rounded-xl border border-emerald-400 bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">
-                    {sosStatus}
-                  </div>
-                )}
+                {sosStatus && <p className="rounded-xl border-2 border-black p-3 text-sm font-bold">{sosStatus}</p>}
               </div>
             </div>
 
-            <div className="mt-6 border-t pt-4 text-xs opacity-75">
-              Large Text &amp; High Contrast Mode enlarges buttons and text for comfortable reading and enables spoken safety alerts.
+            <div className="mt-6 border-t-2 border-black pt-4 text-xs">
+              Big Text makes everything easier to read. Sound reads alerts out loud.
             </div>
           </div>
         </div>

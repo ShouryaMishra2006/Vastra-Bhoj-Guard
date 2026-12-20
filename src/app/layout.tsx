@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { Fraunces, Noto_Sans_Devanagari, Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
 import { AppShell } from '@/components/accessibility/AppShell';
+import { Snowfall } from '@/components/ambient/Snowfall';
+import { SiteFooter } from '@/components/layout/SiteFooter';
 import { SeniorModeProvider } from '@/hooks/useSeniorMode';
 
 const fraunces = Fraunces({
@@ -23,9 +25,8 @@ const notoSansDevanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: 'Vastra-Bhoj-Guard — Festive Winter Travel & Food-Safety Companion',
-  description:
-    'Protect wedding leftovers from winter food spoilage, rent weather-matched winter wear with hotel pickup, and stay safe in dense highway fog.',
+  title: 'BhojGuard — Safe Food, Warm Clothes',
+  description: 'Keep food safe. Find warm clothes. Travel safe in winter fog.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -35,8 +36,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${fraunces.variable} ${plusJakartaSans.variable} ${notoSansDevanagari.variable}`}
     >
       <body className="font-sans antialiased">
+        <Snowfall />
         <SeniorModeProvider>
           <AppShell>{children}</AppShell>
+          <SiteFooter />
         </SeniorModeProvider>
       </body>
     </html>

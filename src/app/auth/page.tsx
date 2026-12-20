@@ -51,8 +51,8 @@ export default function AuthPage() {
       setMode('VERIFY_OTP');
       setMessage(
         data.devOtpPreview
-          ? `6-digit email OTP sent! (Local dev preview OTP: ${data.devOtpPreview})`
-          : '6-digit email OTP sent to your inbox. Enter it below to verify.',
+          ? `We sent you a code.`
+          : 'Check your email for the code.',
       );
       return;
     }
@@ -93,15 +93,15 @@ export default function AuthPage() {
     <div className="mx-auto max-w-xl space-y-6">
       <div className="rounded-2xl border p-6 shadow-sm" style={{ backgroundColor: 'var(--bg-surface)', borderColor: 'var(--border-color)' }}>
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-6 w-6 text-sky-700" />
-          <h1 className="text-2xl font-bold">Amazon Cognito Auth & Same-Origin Session</h1>
+          <ShieldCheck className="h-6 w-6 text-black" />
+          <h1 className="text-2xl font-bold">Welcome</h1>
         </div>
         <p className="mt-1 text-sm opacity-80">
-          Captures Name, Email, and Password only. Uses 6-digit email OTP verification, Google OAuth 2.0 federation, and HttpOnly same-origin cookies (`/cdk-blocks/api/*`).
+          Just your name, email and password. We send a short code to your email.
         </p>
 
         {session ? (
-          <div className="mt-6 space-y-4 rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950">
+          <div className="mt-6 space-y-4 rounded-xl border border-black bg-white p-4 text-black">
             <div className="font-bold">Active Authenticated Session</div>
             <div className="text-sm">Name: {session.name}</div>
             <div className="text-sm">Email: {session.email}</div>
@@ -109,7 +109,7 @@ export default function AuthPage() {
             <button
               type="button"
               onClick={handleSignOut}
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white"
+              className="inline-flex items-center gap-2 rounded-xl bg-black px-4 py-2 text-sm font-bold text-white"
             >
               <LogOut className="h-4 w-4" /> Sign Out
             </button>
@@ -120,23 +120,23 @@ export default function AuthPage() {
               <button
                 type="button"
                 onClick={() => setMode('SIGN_IN')}
-                className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ${mode === 'SIGN_IN' ? 'bg-sky-700 text-white' : 'bg-slate-100 text-slate-800'}`}
+                className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ${mode === 'SIGN_IN' ? 'bg-black text-white' : 'bg-white text-black'}`}
               >
                 Sign In
               </button>
               <button
                 type="button"
                 onClick={() => setMode('SIGN_UP')}
-                className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ${mode === 'SIGN_UP' ? 'bg-sky-700 text-white' : 'bg-slate-100 text-slate-800'}`}
+                className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ${mode === 'SIGN_UP' ? 'bg-black text-white' : 'bg-white text-black'}`}
               >
                 Create Account
               </button>
               <button
                 type="button"
                 onClick={() => setMode('VERIFY_OTP')}
-                className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ${mode === 'VERIFY_OTP' ? 'bg-sky-700 text-white' : 'bg-slate-100 text-slate-800'}`}
+                className={`flex-1 rounded-xl px-3 py-2 text-sm font-bold ${mode === 'VERIFY_OTP' ? 'bg-black text-white' : 'bg-white text-black'}`}
               >
-                6-Digit OTP
+                Email Code
               </button>
             </div>
 
@@ -178,7 +178,7 @@ export default function AuthPage() {
                 </label>
               ) : (
                 <label className="block text-sm font-semibold">
-                  6-Digit Email OTP Code
+                  Your Email Code
                   <input
                     required
                     maxLength={6}
@@ -192,10 +192,10 @@ export default function AuthPage() {
 
               <button
                 type="submit"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-sky-700 px-4 py-3 font-bold text-white hover:bg-sky-800"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-black px-4 py-3 font-bold text-white hover:opacity-80"
               >
                 {mode === 'SIGN_UP' ? <UserPlus className="h-4 w-4" /> : mode === 'VERIFY_OTP' ? <KeyRound className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
-                {mode === 'SIGN_UP' ? 'Sign Up & Send 6-Digit OTP' : mode === 'VERIFY_OTP' ? 'Verify 6-Digit OTP' : 'Sign In'}
+                {mode === 'SIGN_UP' ? 'Sign Up & Send Email Code' : mode === 'VERIFY_OTP' ? 'Verify Email Code' : 'Sign In'}
               </button>
             </form>
 
@@ -203,16 +203,16 @@ export default function AuthPage() {
               <button
                 type="button"
                 onClick={handleGoogleSignIn}
-                className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-900 hover:bg-slate-50"
+                className="w-full rounded-xl border-2 border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-black hover:bg-white"
               >
-                Continue with Google OAuth 2.0
+                Continue with Google
               </button>
             </div>
           </>
         )}
 
-        {message && <div className="mt-4 rounded-xl border border-emerald-400 bg-emerald-50 p-3 text-sm font-semibold text-emerald-950">{message}</div>}
-        {error && <div className="mt-4 rounded-xl border border-red-400 bg-red-50 p-3 text-sm font-semibold text-red-900">{error}</div>}
+        {message && <div className="mt-4 rounded-xl border border-black bg-white p-3 text-sm font-semibold text-black">{message}</div>}
+        {error && <div className="mt-4 rounded-xl border border-black bg-white p-3 text-sm font-semibold text-[#7f1d1d]">{error}</div>}
       </div>
     </div>
   );

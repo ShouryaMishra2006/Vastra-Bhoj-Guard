@@ -1,5 +1,7 @@
 'use client';
 
+import { SnowmanGuide } from '@/components/ambient/SnowmanGuide';
+
 import React, { Suspense, useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -102,23 +104,24 @@ function CatalogContent() {
   return (
     <div className="space-y-8 pb-12">
       {/* Header & Search */}
-      <section className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm space-y-6">
+      <section className="rounded-3xl border border-black bg-white p-6 sm:p-8 shadow-sm space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
+          <SnowmanGuide mood="help" className="h-24 w-24 shrink-0" />
           <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-[#f7f6f2] px-3 py-1 text-xs font-semibold text-neutral-700">
-              <ShoppingBag className="h-3.5 w-3.5 text-neutral-900" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-3 py-1 text-xs font-semibold text-black">
+              <ShoppingBag className="h-3.5 w-3.5 text-black" />
               Search · Rent · Buy for Your Trip
             </span>
-            <h1 className="text-3xl font-extrabold tracking-tight text-neutral-950 sm:text-4xl">
-              Winter Gear Catalog &amp; Instant Search
+            <h1 className="text-3xl font-extrabold tracking-tight text-black sm:text-4xl">
+              Winter Gear
             </h1>
-            <p className="max-w-2xl text-sm text-neutral-600">
-              Find clothes, footwear, highway fog essentials, and warming travel food by city, climate, age group, or keyword (try &quot;bata&quot;, &quot;merino&quot;, &quot;shawl&quot;, or &quot;makhana&quot;). Book directly into your Personal Space with live rider tracking.
+            <p className="max-w-2xl text-sm text-black/70">
+              Find warm clothes, shoes and food for your trip. Search by name or city.
             </p>
           </div>
           <Link
             href="/personal"
-            className="inline-flex items-center gap-1.5 rounded-full bg-neutral-950 px-4 py-2 text-xs font-bold text-white hover:bg-neutral-800"
+            className="inline-flex items-center gap-1.5 rounded-full bg-black px-4 py-2 text-xs font-bold text-white hover:opacity-80"
           >
             Open My Space <ArrowUpRight className="h-3.5 w-3.5" />
           </Link>
@@ -126,15 +129,15 @@ function CatalogContent() {
 
         {/* Active Trip Selector */}
         {trips.length > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-[#f7f6f2] px-4 py-3">
-            <div className="flex items-center gap-2 text-xs font-bold text-neutral-800">
-              <MapPin className="h-4 w-4 text-neutral-900" />
-              Booking items for trip:
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black bg-white px-4 py-3">
+            <div className="flex items-center gap-2 text-xs font-bold text-black">
+              <MapPin className="h-4 w-4 text-black" />
+              Adding to trip:
             </div>
             <select
               value={selectedTripId}
               onChange={(e) => setSelectedTripId(e.target.value)}
-              className="rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-xs font-bold text-neutral-950"
+              className="rounded-full border border-black bg-white px-4 py-1.5 text-xs font-bold text-black"
             >
               {trips.map((t) => (
                 <option key={t.tripId} value={t.tripId}>
@@ -147,20 +150,20 @@ function CatalogContent() {
 
         {/* Filter Bar */}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <label className="text-xs font-bold text-neutral-600">
-            Browse By
+          <label className="text-xs font-bold text-black/70">
+            Look By
             <select
               value={mode}
               onChange={(e) => setMode(e.target.value as 'general' | 'city')}
-              className="mt-1 w-full rounded-xl border border-neutral-300 bg-[#f7f6f2] px-3 py-2 text-sm font-semibold text-neutral-950"
+              className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
             >
-              <option value="city">City Popularity</option>
-              <option value="general">All Cities (Climate)</option>
+              <option value="city">Most Loved Here</option>
+              <option value="general">Everywhere</option>
             </select>
           </label>
 
-          <label className="text-xs font-bold text-neutral-600">
-            Destination City
+          <label className="text-xs font-bold text-black/70">
+            City
             <select
               value={cityId}
               onChange={(e) => {
@@ -168,7 +171,7 @@ function CatalogContent() {
                 setCityId(next);
                 setClimate(CITY_DEFAULT_CLIMATE[next] || 'SUBZERO_FOG_WINDY');
               }}
-              className="mt-1 w-full rounded-xl border border-neutral-300 bg-[#f7f6f2] px-3 py-2 text-sm font-semibold text-neutral-950"
+              className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
             >
               <option value="MANALI">Manali</option>
               <option value="GORAKHPUR">Gorakhpur</option>
@@ -176,12 +179,12 @@ function CatalogContent() {
             </select>
           </label>
 
-          <label className="text-xs font-bold text-neutral-600">
+          <label className="text-xs font-bold text-black/70">
             Weather Type
             <select
               value={climate}
               onChange={(e) => setClimate(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-neutral-300 bg-[#f7f6f2] px-3 py-2 text-sm font-semibold text-neutral-950"
+              className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
             >
               <option value="SUBZERO_FOG_WINDY">Sub-Zero Snow &amp; Fog</option>
               <option value="MILD_WINTER_DRY">Mild Winter &amp; Plains Fog</option>
@@ -189,12 +192,12 @@ function CatalogContent() {
             </select>
           </label>
 
-          <label className="text-xs font-bold text-neutral-600">
-            Age Group
+          <label className="text-xs font-bold text-black/70">
+            Age
             <select
               value={ageGroup}
               onChange={(e) => setAgeGroup(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-neutral-300 bg-[#f7f6f2] px-3 py-2 text-sm font-semibold text-neutral-950"
+              className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
             >
               <option value="ANY">All Travelers</option>
               <option value="SENIOR_60_PLUS">Seniors (60+)</option>
@@ -203,8 +206,8 @@ function CatalogContent() {
             </select>
           </label>
 
-          <label className="text-xs font-bold text-neutral-600">
-            Max Price: ₹{maxPrice}
+          <label className="text-xs font-bold text-black/70">
+            Up To: ₹{maxPrice}
             <input
               type="range"
               min={300}
@@ -212,12 +215,12 @@ function CatalogContent() {
               step={50}
               value={maxPrice}
               onChange={(e) => setMaxPrice(Number(e.target.value))}
-              className="mt-3 w-full accent-neutral-950"
+              className="mt-3 w-full accent-black"
             />
           </label>
         </div>
 
-        {/* Keyword Search */}
+        {/* Search By Name */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -229,11 +232,11 @@ function CatalogContent() {
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             placeholder='Search any item or brand e.g. "bata", "merino", "shawl", "flask", "makhana"...'
-            className="flex-1 min-w-[220px] rounded-full border border-neutral-300 bg-[#f7f6f2] px-5 py-2.5 text-sm font-medium text-neutral-950 focus:border-neutral-950 focus:bg-white focus:outline-none"
+            className="flex-1 min-w-[220px] rounded-full border border-black bg-white px-5 py-2.5 text-sm font-medium text-black focus:border-neutral-950 focus:bg-white focus:outline-none"
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-full bg-neutral-950 px-6 py-2.5 text-sm font-bold text-white hover:bg-neutral-800"
+            className="inline-flex items-center gap-2 rounded-full bg-black px-6 py-2.5 text-sm font-bold text-white hover:opacity-80"
           >
             <Search className="h-4 w-4" /> Search
           </button>
@@ -244,7 +247,7 @@ function CatalogContent() {
                 setKeyword('');
                 void fetchCatalog('');
               }}
-              className="rounded-full border border-neutral-300 bg-white px-4 py-2.5 text-xs font-bold text-neutral-800 hover:bg-neutral-100"
+              className="rounded-full border border-black bg-white px-4 py-2.5 text-xs font-bold text-black hover:bg-white"
             >
               Clear
             </button>
@@ -252,7 +255,7 @@ function CatalogContent() {
         </form>
 
         {bookingMsg && (
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black bg-white p-4 shadow-xs">
             <div className="flex items-center gap-2 text-sm font-bold text-[#14532d]">
               <CheckCircle2 className="h-5 w-5 shrink-0" />
               {bookingMsg}
@@ -277,8 +280,8 @@ function CatalogContent() {
               key={item.itemId}
               className={`group flex flex-col justify-between overflow-hidden rounded-3xl border bg-white shadow-xs transition ${
                 isHighlighted
-                  ? 'border-neutral-950 ring-2 ring-neutral-950'
-                  : 'border-neutral-200 hover:border-neutral-400'
+                  ? 'border-neutral-950 ring-2 ring-black'
+                  : 'border-black hover:border-black'
               }`}
             >
               <div>
@@ -289,31 +292,31 @@ function CatalogContent() {
                   }}
                 >
                   <div className="flex h-full items-start justify-between p-3">
-                    <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-neutral-900">
+                    <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-bold text-black">
                       {item.category.replace('_', ' ')}
                     </span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-950/85 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-black/85 px-2.5 py-0.5 text-[11px] font-bold text-white">
                       <Star className="h-3 w-3 fill-white text-white" /> {item.rating.toFixed(1)}
                     </span>
                   </div>
                 </div>
 
                 <div className="p-5 space-y-2">
-                  <h2 className="text-base font-extrabold text-neutral-950">{item.title}</h2>
-                  <p className="text-xs leading-relaxed text-neutral-600">{item.description}</p>
-                  <div className="text-[11px] font-semibold text-neutral-500">
+                  <h2 className="text-base font-extrabold text-black">{item.title}</h2>
+                  <p className="text-xs leading-relaxed text-black/70">{item.description}</p>
+                  <div className="text-[11px] font-semibold text-black/60">
                     {item.weightGrams}g · {item.cityId ? item.cityId.replace('_', ' ') : 'All Cities'}
                   </div>
                 </div>
               </div>
 
-              <div className="border-t border-neutral-100 p-4 pt-3 flex items-center gap-2">
+              <div className="border-t border-black p-4 pt-3 flex items-center gap-2">
                 {item.category !== 'NUTRITION' && (
                   <button
                     type="button"
                     disabled={bookingBusy !== null}
                     onClick={() => void bookItem(item, 'RENT')}
-                    className="flex-1 rounded-full bg-neutral-950 px-3.5 py-2 text-xs font-bold text-white hover:bg-neutral-800 disabled:opacity-60"
+                    className="flex-1 rounded-full bg-black px-3.5 py-2 text-xs font-bold text-white hover:opacity-80 disabled:opacity-60"
                   >
                     {bookingBusy === `${item.itemId}:RENT` ? 'Booking...' : `Rent ₹${item.rentalBasePriceInr}`}
                   </button>
@@ -322,7 +325,7 @@ function CatalogContent() {
                   type="button"
                   disabled={bookingBusy !== null}
                   onClick={() => void bookItem(item, 'BUY')}
-                  className="flex-1 rounded-full border border-neutral-950 bg-white px-3.5 py-2 text-xs font-bold text-neutral-950 hover:bg-neutral-100 disabled:opacity-60"
+                  className="flex-1 rounded-full border border-neutral-950 bg-white px-3.5 py-2 text-xs font-bold text-black hover:bg-white disabled:opacity-60"
                 >
                   {bookingBusy === `${item.itemId}:BUY` ? 'Booking...' : `Buy ₹${item.priceInr}`}
                 </button>
@@ -333,36 +336,36 @@ function CatalogContent() {
       </section>
 
       {/* Recent Traveler Reviews for this City */}
-      <section className="rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm space-y-4">
+      <section className="rounded-3xl border border-black bg-white p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-xl font-extrabold text-neutral-950">
+            <h2 className="text-xl font-extrabold text-black">
               Recent Traveler Reviews for {cityId.replace('_', ' ')}
             </h2>
-            <p className="text-xs text-neutral-600">
+            <p className="text-xs text-black/70">
               Verified post-trip ratings and comments shared by travelers who rented or bought gear for {cityId.replace('_', ' ')}.
             </p>
           </div>
-          <Link href="/personal" className="text-xs font-bold text-neutral-950 underline">
+          <Link href="/personal" className="text-xs font-bold text-black underline">
             Finished your trip? Write a review in My Space →
           </Link>
         </div>
 
         {reviews.length === 0 ? (
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-black/60">
             No traveler reviews for {cityId.replace('_', ' ')} yet. Be the first to rate your trip in My Space!
           </p>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {reviews.map((rev) => (
-              <div key={rev.reviewId} className="rounded-2xl border border-neutral-200 bg-[#f7f6f2] p-4 space-y-1.5">
-                <div className="flex items-center justify-between text-sm font-bold text-neutral-950">
+              <div key={rev.reviewId} className="rounded-2xl border border-black bg-white p-4 space-y-1.5">
+                <div className="flex items-center justify-between text-sm font-bold text-black">
                   <span>{rev.authorName}</span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-neutral-950 px-2.5 py-0.5 text-xs text-white">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-black px-2.5 py-0.5 text-xs text-white">
                     ★ {rev.rating.toFixed(1)}
                   </span>
                 </div>
-                <p className="text-xs leading-relaxed text-neutral-700">{rev.comment}</p>
+                <p className="text-xs leading-relaxed text-black">{rev.comment}</p>
               </div>
             ))}
           </div>
@@ -374,7 +377,7 @@ function CatalogContent() {
 
 export default function CatalogPage() {
   return (
-    <Suspense fallback={<div className="p-8 text-sm text-neutral-500">Loading winter gear catalog...</div>}>
+    <Suspense fallback={<div className="p-8 text-sm text-black/60">Loading winter gear catalog...</div>}>
       <CatalogContent />
     </Suspense>
   );

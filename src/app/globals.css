@@ -3,38 +3,43 @@
 @tailwind utilities;
 
 :root {
-  --bg-page: #f7f6f2;
+  --bg-page: #ffffff;
   --bg-surface: #ffffff;
-  --bg-muted: #f1efe9;
-  --text-primary: #0b0d10;
-  --text-secondary: #52565e;
-  --border-color: #e4e2da;
-  --accent-primary: #0b0d10;
-  --accent-primary-hover: #242933;
-  --danger-bg: #fef2f2;
-  --danger-text: #991b1b;
-  --danger-border: #fca5a5;
+  --bg-muted: #ffffff;
+  --text-primary: #000000;
+  --text-secondary: #000000;
+  --border-color: #000000;
+  --accent-primary: #000000;
+  --accent-primary-hover: #000000;
+  --good: #14532d;
+  --warn: #9a3412;
+  --bad: #7f1d1d;
 }
 
 html[data-senior-mode="true"] {
   font-size: 20px;
   --bg-page: #ffffff;
   --bg-surface: #ffffff;
-  --bg-muted: #fef9c3;
+  --bg-muted: #ffffff;
   --text-primary: #000000;
-  --text-secondary: #111827;
+  --text-secondary: #000000;
   --border-color: #000000;
-  --accent-primary: #003399;
-  --accent-primary-hover: #001f66;
-  --danger-bg: #fff1f2;
-  --danger-text: #881337;
-  --danger-border: #000000;
 }
 
+html,
 body {
   background-color: var(--bg-page);
   color: var(--text-primary);
+}
+
+body {
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+}
+
+main,
+.site-footer {
+  position: relative;
+  z-index: 1;
 }
 
 .font-display {
@@ -45,6 +50,77 @@ body {
   font-family: var(--font-devanagari), var(--font-sans), sans-serif;
 }
 
+/* Falling snow — quiet, everywhere, behind the words */
+.snowfall {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.snowflake {
+  position: absolute;
+  top: -8vh;
+  display: block;
+  border-radius: 9999px;
+  background: #000000;
+  opacity: 0.16;
+  animation-name: fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes fall {
+  0% { transform: translate3d(0, -10vh, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--drift), 55vh, 0) rotate(180deg); }
+  100% { transform: translate3d(0, 115vh, 0) rotate(360deg); }
+}
+
+/* Friendly snowmen */
+.snowman-guide {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: bob 4s ease-in-out infinite;
+}
+
+.snowman-guide svg { width: 100%; height: 100%; overflow: visible; }
+
+.snowman-arm { transform-origin: 60px 78px; }
+.snowman-help .snowman-arm-right { animation: wave 2.2s ease-in-out infinite; }
+.snowman-help .snowman-arm-left { animation: wave 2.6s ease-in-out 0.4s infinite; }
+.snowman-eat .snowman-bowl { animation: bowl 2.8s ease-in-out infinite; }
+.snowman-dress .snowman-outfits { animation: outfits 6s ease-in-out infinite; }
+.snowman-smile .snowman-smile,
+.snowman-eat .snowman-smile { animation: smile 3s ease-in-out infinite; }
+.snowman-nose { animation: glow 2.5s ease-in-out infinite; }
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-7px) rotate(2deg); }
+}
+@keyframes wave {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-22deg); }
+}
+@keyframes bowl {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes outfits {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+@keyframes smile {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+@keyframes glow {
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 1; }
+}
+
 html[data-senior-mode="true"] button,
 html[data-senior-mode="true"] input,
 html[data-senior-mode="true"] select,
@@ -53,6 +129,17 @@ html[data-senior-mode="true"] a {
 }
 
 html[data-senior-mode="true"] *:focus-visible {
-  outline: 4px solid #f59e0b;
+  outline: 4px solid #000000;
   outline-offset: 2px;
+}
+
+.site-footer {
+  border-top: 2px solid #000000;
+  background: #ffffff;
+  margin-top: 3rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowfall { display: none; }
+  .snowman-guide, .snowman-guide * { animation: none !important; }
 }

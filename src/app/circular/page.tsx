@@ -1,5 +1,7 @@
 'use client';
 
+import { SnowmanGuide } from '@/components/ambient/SnowmanGuide';
+
 import React, { useEffect, useState } from 'react';
 import { ArrowUpRight, CheckCircle2, Eye, Recycle, ShieldAlert, Upload } from 'lucide-react';
 import type { ActiveZoneOrder, GearInventoryUnit } from '@/server/domain/types';
@@ -102,7 +104,7 @@ export default function CircularPage() {
           setFeedback(insp.summary);
         } else {
           setFeedback(
-            `Proof photo uploaded privately (${data.isMocked ? 'Local Dev Storage' : 'Private Amazon S3'}) and inspected.`,
+            `Proof photo uploaded privately (${data.isMocked ? 'Saved here' : 'Saved safely'}) and checked.`,
           );
         }
       };
@@ -232,27 +234,28 @@ export default function CircularPage() {
   return (
     <div className="space-y-8 pb-12">
       {/* Header */}
-      <section className="rounded-3xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm space-y-4">
+      <section className="rounded-3xl border border-black bg-white p-6 sm:p-8 shadow-sm space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
+          <SnowmanGuide mood="dress" className="h-24 w-24 shrink-0" />
           <div className="space-y-1.5">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-[#f7f6f2] px-3 py-1 text-xs font-semibold text-neutral-700">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-black bg-white px-3 py-1 text-xs font-semibold text-black">
               <Recycle className="h-3.5 w-3.5 text-[#14532d]" />
-              90-Case Calibrated Benchmark · LOOCV MAE 3.3% (98.9% within ±10%)
+              Wear it again. Pass it on.
             </span>
-            <h1 className="text-3xl font-extrabold tracking-tight text-neutral-950 sm:text-4xl">
-              Circular Wear, Upgrade &amp; Pass-It-On
+            <h1 className="text-3xl font-extrabold tracking-tight text-black sm:text-4xl">
+              Wear &amp; Pass On
             </h1>
-            <p className="max-w-2xl text-sm text-neutral-600">
-              Upload a photo of your existing winter coat for an auditable 5-point visual check and provisional trade-in credit (finalized at store inspection), or rent sanitized destination gear and schedule a ₹30–₹40 hotel return pickup before departure.
+            <p className="max-w-2xl text-sm text-black/70">
+              Send a photo of your coat. See what it is worth. Or rent warm gear and return it at your hotel.
             </p>
           </div>
 
-          <label className="text-xs font-bold text-neutral-600">
-            City Pool
+          <label className="text-xs font-bold text-black/70">
+            City
             <select
               value={cityZone}
               onChange={(e) => setCityZone(e.target.value as 'MANALI' | 'GORAKHPUR' | 'NEW_DELHI')}
-              className="mt-1 block rounded-full border border-neutral-300 bg-[#f7f6f2] px-4 py-2 text-xs font-bold text-neutral-950"
+              className="mt-1 block rounded-full border border-black bg-white px-4 py-2 text-xs font-bold text-black"
             >
               <option value="MANALI">Manali</option>
               <option value="GORAKHPUR">Gorakhpur</option>
@@ -262,7 +265,7 @@ export default function CircularPage() {
         </div>
 
         {feedback && (
-          <div className="rounded-2xl border border-neutral-200 bg-[#f7f6f2] p-4 text-sm font-bold text-[#14532d]">
+          <div className="rounded-2xl border border-black bg-white p-4 text-sm font-bold text-[#14532d]">
             {feedback}
           </div>
         )}
@@ -270,70 +273,70 @@ export default function CircularPage() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* 1. Auditable 5-Point Visual Inspection + Trade-In Estimator */}
-        <section className="space-y-5 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm">
+        <section className="space-y-5 rounded-3xl border border-black bg-white p-6 shadow-sm">
           <div>
-            <h2 className="text-xl font-extrabold text-neutral-950">
-              1. Trade-In Credit Estimator &amp; Photo Verification
+            <h2 className="text-xl font-extrabold text-black">
+              1. What Is Your Coat Worth?
             </h2>
-            <p className="mt-1 text-xs text-neutral-600">
-              Vision inspects 5 observable garment conditions; deterministic code computes your provisional credit from the 3 closest benchmark cases.
+            <p className="mt-1 text-xs text-black/70">
+              We look at five things we can see. We tell you a fair, then you check in store.
             </p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <label className="text-xs font-bold text-neutral-600">
-              Fabric Type
+            <label className="text-xs font-bold text-black/70">
+              Fabric
               <select
                 value={fabricType}
                 onChange={(e) => setFabricType(e.target.value as typeof fabricType)}
-                className="mt-1 w-full rounded-xl border border-neutral-300 bg-[#f7f6f2] px-3 py-2 text-sm font-semibold text-neutral-950"
+                className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
               >
-                <option value="DOWN_800">800-Fill Down</option>
-                <option value="HARDSHELL_GORE">Waterproof Hardshell</option>
-                <option value="SYNTHETIC_PRIMALOFT">Synthetic Insulated</option>
-                <option value="WOOL_MERINO">Merino Wool</option>
-                <option value="THERMAL_FLEECE">Thermal Fleece</option>
+                <option value="DOWN_800">Warm down</option>
+                <option value="HARDSHELL_GORE">Raincoat</option>
+                <option value="SYNTHETIC_PRIMALOFT">Warm synthetic</option>
+                <option value="WOOL_MERINO">Wool</option>
+                <option value="THERMAL_FLEECE">Fleece</option>
               </select>
             </label>
-            <label className="text-xs font-bold text-neutral-600">
-              Months Used
+            <label className="text-xs font-bold text-black/70">
+              How old (months)
               <input
                 type="number"
                 value={monthsUsed}
                 min={0}
                 max={60}
                 onChange={(e) => setMonthsUsed(Number(e.target.value))}
-                className="mt-1 w-full rounded-xl border border-neutral-300 bg-[#f7f6f2] px-3 py-2 text-sm font-semibold text-neutral-950"
+                className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
               />
             </label>
-            <label className="text-xs font-bold text-neutral-600">
-              Original Price (₹)
+            <label className="text-xs font-bold text-black/70">
+              What it cost (₹)
               <input
                 type="number"
                 value={originalPriceInr}
                 min={400}
                 onChange={(e) => setOriginalPriceInr(Number(e.target.value))}
-                className="mt-1 w-full rounded-xl border border-neutral-300 bg-[#f7f6f2] px-3 py-2 text-sm font-semibold text-neutral-950"
+                className="mt-1 w-full rounded-xl border border-black bg-white px-3 py-2 text-sm font-semibold text-black"
               />
             </label>
           </div>
 
-          <label className="block text-xs font-bold text-neutral-600">
-            Number of Winter Trips: {tripCount}
+          <label className="block text-xs font-bold text-black/70">
+            Trips taken: {tripCount}
             <input
               type="range"
               min={1}
               max={25}
               value={tripCount}
               onChange={(e) => setTripCount(Number(e.target.value))}
-              className="mt-1.5 w-full accent-neutral-950"
+              className="mt-1.5 w-full accent-black"
             />
           </label>
 
           {/* Private Photo Upload */}
-          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-neutral-300 bg-[#f7f6f2] p-4 text-xs font-bold text-neutral-800 hover:border-neutral-950">
+          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-black bg-white p-4 text-xs font-bold text-black hover:border-neutral-950">
             <Upload className="h-4 w-4" />
-            {s3ProofKey ? `Uploaded: ${photoName || s3ProofKey}` : 'Upload Garment Proof Photo (Private Storage)'}
+            {s3ProofKey ? `Uploaded: ${photoName || s3ProofKey}` : 'Add A Photo'}
             <input
               type="file"
               accept="image/*"
@@ -346,10 +349,10 @@ export default function CircularPage() {
           </label>
 
           {/* Auditable 5-Check Defect Checklist */}
-          <div className="rounded-2xl border border-neutral-200 bg-[#f7f6f2] p-4 space-y-2.5">
+          <div className="rounded-2xl border border-black bg-white p-4 space-y-2.5">
             <div className="flex items-center justify-between">
-              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-neutral-950">
-                <Eye className="h-3.5 w-3.5" /> 5-Point Visual Inspection Checklist
+              <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-black">
+                <Eye className="h-3.5 w-3.5" /> Five Quick Checks
               </span>
               {inspection && (
                 <span
@@ -376,58 +379,58 @@ export default function CircularPage() {
               ).map((item) => (
                 <label
                   key={item.key}
-                  className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2 cursor-pointer"
+                  className="flex items-center gap-2 rounded-xl border border-black bg-white px-3 py-2 cursor-pointer"
                 >
                   <input
                     type="checkbox"
                     checked={checklist[item.key]}
                     onChange={() => void toggleFlag(item.key)}
-                    className="accent-neutral-950"
+                    className="accent-black"
                   />
-                  <span className="font-medium text-neutral-800">{item.label}</span>
+                  <span className="font-medium text-black">{item.label}</span>
                 </label>
               ))}
             </div>
-            {inspection && <p className="text-[11px] font-medium text-neutral-600">{inspection.summary}</p>}
+            {inspection && <p className="text-[11px] font-medium text-black/70">{inspection.summary}</p>}
           </div>
 
           <button
             type="button"
             onClick={() => void runValuation()}
-            className="w-full rounded-full bg-neutral-950 px-5 py-3 text-sm font-bold text-white hover:bg-neutral-800"
+            className="w-full rounded-full bg-black px-5 py-3 text-sm font-bold text-white hover:opacity-80"
           >
             Calculate Fair Trade-In Credit
           </button>
 
           {valuation && (
-            <div className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-4">
+            <div className="space-y-3 rounded-2xl border border-black bg-white p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="rounded-full bg-[#14532d] px-3 py-1 text-xs font-extrabold text-white">
                   Provisional Trade-In Credit: ₹{valuation.degradedTradeInValueInr}
                 </span>
-                <span className="text-xs font-bold text-neutral-600">
+                <span className="text-xs font-bold text-black/70">
                   Uncertainty: ±₹{Math.round(originalPriceInr * 0.04)} (Finalized at store check)
                 </span>
               </div>
-              <div className="text-xs text-neutral-700 space-y-1">
+              <div className="text-xs text-black space-y-1">
                 <div>
                   Expected wear: <strong>{(valuation.predictedDegradationRatio * 100).toFixed(1)}%</strong> · Protected Quality Floor Cap:{' '}
                   <strong>₹{valuation.floorPriceCapInr}</strong>
                 </div>
                 <div>
-                  Circular Step-Down Pricing: <strong>Cycle 0 ₹{valuation.cycleRentalPricesInr.cycle0}</strong> →{' '}
+                  Wear it again for less: <strong>Cycle 0 ₹{valuation.cycleRentalPricesInr.cycle0}</strong> →{' '}
                   <strong>Cycle 1 ₹{valuation.cycleRentalPricesInr.cycle1}</strong> →{' '}
                   <strong>Cycle 2+ ₹{valuation.cycleRentalPricesInr.cycle2}</strong>
                 </div>
               </div>
 
               {/* Nearest 3 Benchmark Cases for Full Auditability */}
-              <div className="rounded-xl border border-neutral-200 bg-[#f7f6f2] p-3 text-[11px] space-y-1">
-                <div className="font-bold text-neutral-800">
+              <div className="rounded-xl border border-black bg-white p-3 text-[11px] space-y-1">
+                <div className="font-bold text-black">
                   Grounded in 3 Nearest Benchmark Cases (ISO 12947 / Worn Wear / Decathlon Tiers):
                 </div>
                 {valuation.topMatches.map((m) => (
-                  <div key={m.caseId} className="flex justify-between text-neutral-700">
+                  <div key={m.caseId} className="flex justify-between text-black">
                     <span>{m.caseId}</span>
                     <span>
                       Similarity {(m.similarity * 100).toFixed(0)}% · Observed Wear{' '}
@@ -438,16 +441,16 @@ export default function CircularPage() {
               </div>
 
               <div className="space-y-2 pt-1">
-                <div className="text-xs font-extrabold uppercase tracking-wider text-neutral-600">
+                <div className="text-xs font-extrabold uppercase tracking-wider text-black/70">
                   Upgrade Eligibility (Item Price Must Be ≥ ₹{valuation.degradedTradeInValueInr})
                 </div>
                 {upgradeOptions.map(({ unit, upgradeCheck }) => (
                   <div
                     key={unit.unitId}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200 bg-[#f7f6f2] p-3 text-xs"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-black bg-white p-3 text-xs"
                   >
                     <div>
-                      <div className="font-bold text-neutral-950">
+                      <div className="font-bold text-black">
                         {unit.title} (Price ₹{unit.originalPriceInr})
                       </div>
                       <div
@@ -464,7 +467,7 @@ export default function CircularPage() {
                       type="button"
                       disabled={!upgradeCheck.allowed}
                       onClick={() => void executeUpgrade(unit)}
-                      className="inline-flex items-center gap-1 rounded-full bg-neutral-950 px-3.5 py-1.5 font-bold text-white disabled:bg-neutral-300"
+                      className="inline-flex items-center gap-1 rounded-full bg-black px-3.5 py-1.5 font-bold text-white disabled:bg-neutral-300"
                     >
                       Upgrade <ArrowUpRight className="h-3.5 w-3.5" />
                     </button>
@@ -476,37 +479,37 @@ export default function CircularPage() {
         </section>
 
         {/* 2. Destination Circular Rentals & Hotel Returns */}
-        <section className="space-y-5 rounded-3xl border border-neutral-200 bg-white p-6 shadow-sm">
+        <section className="space-y-5 rounded-3xl border border-black bg-white p-6 shadow-sm">
           <div>
-            <h2 className="text-xl font-extrabold text-neutral-950">
+            <h2 className="text-xl font-extrabold text-black">
               2. {cityZone.replace('_', ' ')} Circular Rentals &amp; Hotel Return
             </h2>
-            <p className="mt-1 text-xs text-neutral-600">
+            <p className="mt-1 text-xs text-black/70">
               Reserve sanitized gear for your trip. Schedule hotel pickup before leaving for a flat ₹30–₹40 sanitization fee (deposit simulation — no real card charged).
             </p>
           </div>
 
           <div className="space-y-3">
             {units.length === 0 ? (
-              <div className="rounded-2xl border border-neutral-200 bg-[#f7f6f2] p-4 text-xs text-neutral-600">
+              <div className="rounded-2xl border border-black bg-white p-4 text-xs text-black/70">
                 All circular units in {cityZone.replace('_', ' ')} are currently rented out. Switch cities or check back soon.
               </div>
             ) : (
               units.map((u) => (
                 <div
                   key={u.unitId}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-[#f7f6f2] p-4"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-black bg-white p-4"
                 >
                   <div>
-                    <div className="font-extrabold text-neutral-950 text-sm">{u.title}</div>
-                    <div className="text-xs text-neutral-600">
-                      Cycle {u.cycleCount} · Protected Quality Floor ₹{u.floorPriceCapInr} · Hotel Pickup &amp; Sanitization ₹{u.sanitizationFeeInr}
+                    <div className="font-extrabold text-black text-sm">{u.title}</div>
+                    <div className="text-xs text-black/70">
+                      Cycle {u.cycleCount} · Checked quality ₹{u.floorPriceCapInr} · Hotel pickup ₹{u.sanitizationFeeInr}
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => void rentUnit(u)}
-                    className="rounded-full bg-neutral-950 px-4 py-2 text-xs font-bold text-white hover:bg-neutral-800"
+                    className="rounded-full bg-black px-4 py-2 text-xs font-bold text-white hover:opacity-80"
                   >
                     Rent ₹{u.currentRentalPriceInr}
                   </button>
@@ -515,21 +518,21 @@ export default function CircularPage() {
             )}
           </div>
 
-          <div className="border-t border-neutral-200 pt-4 space-y-3">
-            <h3 className="text-sm font-extrabold text-neutral-950">Your Active Circular Rentals</h3>
+          <div className="border-t border-black pt-4 space-y-3">
+            <h3 className="text-sm font-extrabold text-black">Your Active Circular Rentals</h3>
             {orders.length === 0 ? (
-              <p className="text-xs text-neutral-500">No active rentals yet. Reserve a unit above to try the ₹30–₹40 hotel return flow.</p>
+              <p className="text-xs text-black/60">No active rentals yet. Reserve a unit above to try the ₹30–₹40 hotel return flow.</p>
             ) : (
               orders.map((ord) => (
                 <div
                   key={ord.orderId}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-neutral-200 bg-[#f7f6f2] p-3.5 text-xs"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black bg-white p-3.5 text-xs"
                 >
                   <div>
-                    <div className="font-bold text-neutral-950">
+                    <div className="font-bold text-black">
                       {ord.orderId} · {ord.unitId} ({ord.status.replace(/_/g, ' ')})
                     </div>
-                    <div className="text-neutral-600">
+                    <div className="text-black/70">
                       Hotel: {ord.deliverySlot.locationName} · Paid ₹{ord.paidAmountInr}
                     </div>
                   </div>
